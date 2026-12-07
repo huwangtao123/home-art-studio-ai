@@ -3,10 +3,10 @@
 
 Two cases, each in its own temp copy of the tree:
 
-  1. Hero: flip student S01 (purple-cat-on-turquoise, the configured hero) to
+  1. Hero: flip student S11 (calico-cat-on-coral, the configured lab hero) to
      denied, then rebuild with --pages-only. That flag must still regenerate
      og/home.jpg and og/wechat-share-300.jpg. Both image hashes must change,
-     the hero must fall back to a granted work (portrait-with-glasses / S02),
+     the hero must fall back to a granted work (purple-cat-on-turquoise / S01),
      and the denied slug must be gone from site/.
 
   2. Lab: flip student S10 (three-cats-on-pink) to denied, then rebuild with
@@ -26,9 +26,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-HERO_SLUG = "purple-cat-on-turquoise"
-HERO_CODE = "S01"
-HERO_FALLBACK = "portrait-with-glasses"
+HERO_SLUG = "calico-cat-on-coral"
+HERO_CODE = "S11"
+HERO_FALLBACK = "purple-cat-on-turquoise"
 
 LAB_SLUG = "three-cats-on-pink"
 LAB_CODE = "S10"
@@ -139,6 +139,10 @@ def case_hero() -> str:
         wechat_before = dest / OG_WECHAT
         if not home_before.exists() or not wechat_before.exists():
             return "missing og/home.jpg or og/wechat-share-300.jpg in the copied tree"
+        baseline = (dest / "site" / "index.html").read_text(encoding="utf-8")
+        hero = baseline.split("<!-- gen:hero -->", 1)[1].split("<!-- /gen:hero -->", 1)[0]
+        if f'media/ai/orig-{HERO_SLUG}-640.jpg' not in hero or 'work/calico-cat-on-coral/' in hero:
+            return "the granted lab hero did not render the redacted original without a portfolio link"
         hash_home_0 = sha256(home_before)
         hash_wechat_0 = sha256(wechat_before)
         deny_student(dest, HERO_CODE)
@@ -164,13 +168,14 @@ def case_hero() -> str:
             return f"og/home.jpg hash did not change after withdrawing {HERO_CODE} ({hash_home_0})"
         if hash_wechat_0 == hash_wechat_1:
             return f"og/wechat-share-300.jpg hash did not change after withdrawing {HERO_CODE} ({hash_wechat_0})"
-        hits = collect_hits(dest, HERO_SLUG)
+        hits = collect_hits(dest, (HERO_SLUG, "calico-clay", "calico-watercolor"))
         hits += manifest_hits(dest, HERO_SLUG, deny_code=HERO_CODE)
         if (dest / "site" / "student" / HERO_CODE / "index.html").exists():
             hits.append(f"student page still exists: student/{HERO_CODE}/index.html")
         # The fallback work must actually appear as the hero.
         index = (dest / "site" / "index.html").read_text(encoding="utf-8")
-        if HERO_FALLBACK not in index:
+        hero = index.split("<!-- gen:hero -->", 1)[1].split("<!-- /gen:hero -->", 1)[0]
+        if HERO_FALLBACK not in hero:
             hits.append(f"fallback work {HERO_FALLBACK} not referenced on the home page")
         if HERO_SLUG in index:
             hits.append("denied hero slug still in index.html")
