@@ -428,6 +428,7 @@ html.no-webgl .hero-poster{display:block;filter:none;opacity:1}
 .filter-chip.is-on,.filter-link[aria-current="page"]{background:var(--ink);color:var(--paper)}
 .tile-meta{font-size:.75rem;color:var(--mute);margin:.2rem 0}
 .tile-meta a{color:var(--ink)}
+.story-tags{font-size:.78rem;color:var(--mute);margin:.25rem 0;overflow-wrap:anywhere}
 .work-byline{font-size:.9rem;color:var(--mute)}
 .catalog-main{padding:1.2rem 1.1rem 3rem;max-width:1100px;margin:0 auto}
 @media (max-width:899px){

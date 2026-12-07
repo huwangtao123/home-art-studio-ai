@@ -82,6 +82,21 @@ def media_widths(slug):
 WORK_BY_SLUG = {w["slug"]: w for w in CATALOG["works"]}
 STUDENTS_BY_CODE = {s["code"]: s for s in CATALOG["students"]}
 
+# Editorial tags describe the artwork, not its creator or class.
+STORY_CATEGORIES = {
+    "character": ("Character", "角色"),
+    "environment": ("Environment", "场景"),
+    "story": ("Story", "剧情"),
+}
+
+def checked_story_categories(row):
+    tags = row.get("story_categories", [])
+    if not isinstance(tags, list) or any(not isinstance(tag, str) or tag not in STORY_CATEGORIES for tag in tags):
+        raise SystemExit(f"catalog work {row['slug']} has invalid story_categories; use character, environment, or story")
+    if len(set(tags)) != len(tags):
+        raise SystemExit(f"catalog work {row['slug']} has duplicate story_categories")
+    return tuple(tag for tag in STORY_CATEGORIES if tag in tags)
+
 def save_jpeg_if_changed(path, image, **kwargs):
     """Write a JPEG only when the bytes change, so --pages-only CI diffs stay clean."""
     import io
@@ -124,6 +139,7 @@ def load_granted_works():
         raise SystemExit("works.json has no catalog row for: " + ", ".join(missing))
     granted = []
     for row in CATALOG["works"]:
+        story_categories = checked_story_categories(row)
         if row.get("collection") == "lab":
             continue
         slug = row["slug"]
@@ -139,6 +155,7 @@ def load_granted_works():
         # catalog is the source for identity; works.json holds titles/src
         item["student_code"] = code
         item["class_slug"] = row.get("class_slug") or "unassigned"
+        item["story_categories"] = story_categories
         granted.append(item)
     return granted
 
@@ -376,7 +393,7 @@ def work_page(w, i):
       <p class="work-cap">{t2(w["caption_en"], w["caption_zh"])}</p>
       <p class="work-byline">{t2("Student " + (code or "—") + " · Unassigned class. Shared with parent consent.", "学生 " + (code or "—") + " · 未分班。经家长同意分享。")}
         {("<a href=\"" + p + "student/" + code + "/\">" + t2("More by " + code, "查看 " + code + " 的作品") + "</a>") if code else ""}</p>
-      <p class="work-credit">{credit()}</p>
+      {story_badges(w)}<p class="work-credit">{credit()}</p>
       {share_buttons(w, p)}
       <aside class="cta-box">
         <p class="cta-title">{t2("Kids' art classes in Bothell", "Bothell 儿童艺术课")}</p>
@@ -406,19 +423,43 @@ def catalog_meta(w):
     row = WORK_BY_SLUG.get(w["slug"]) or {}
     return row.get("student_code", ""), row.get("class_slug", "unassigned")
 
+def story_badges(w):
+    tags = w.get("story_categories", ())
+    if not tags:
+        return ""
+    labels = " · ".join(t2(*STORY_CATEGORIES[tag]) for tag in tags)
+    return f'<p class="story-tags">{labels}</p>'
+
 def tile(w, prefix=""):
     code, cls = catalog_meta(w)
+    tags = w.get("story_categories", ())
+    tag_attr = f' data-story-categories="{e(" ".join(tags))}"' if tags else ""
     meta = (f'<p class="tile-meta"><a href="{prefix}student/{code}/">{t2("Student " + code, "学生 " + code)}</a>'
             f' · <a href="{prefix}class/{cls}/">{t2("Unassigned class", "未分班")}</a></p>' if code else "")
-    return f"""<figure class="work-tile" data-slug="{w['slug']}" data-student="{code}" data-class="{cls}">
+    return f"""<figure class="work-tile" data-slug="{w['slug']}" data-student="{code}" data-class="{cls}"{tag_attr}>
           <a class="tile-link" href="{prefix}work/{w['slug']}/">{picture(w, prefix, "(min-width: 900px) 30vw, (min-width: 600px) 45vw, 46vw")}</a>
           <figcaption>
             <a class="tile-title" href="{prefix}work/{w['slug']}/">{t2(w["title_en"], w["title_zh"])}</a>
-            {meta}
+            {meta}{story_badges(w)}
             <span class="tile-credit">{credit()}</span>
             {share_buttons(w, prefix)}
           </figcaption>
         </figure>"""
+
+def story_filter_row(works):
+    available = {tag for w in works for tag in w.get("story_categories", ())}
+    if not available:
+        return ""
+    def chip(kind, val, en, zh, on=False):
+        return (f'<button type="button" class="filter-chip{" is-on" if on else ""}" '
+                f'data-filter="{kind}" data-value="{val}" aria-pressed="{str(on).lower()}">'
+                + t2(en, zh) + "</button>")
+    buttons = [chip("story-all", "", "All categories", "全部分类", on=True)]
+    buttons += [chip("story", tag, *label) for tag, label in STORY_CATEGORIES.items() if tag in available]
+    return ('<div data-story-filters hidden>'
+            '<div class="filter-row" role="group" aria-label="Story categories" '
+            'data-aria-en="Story categories" data-aria-zh="故事分类">'
+            + "".join(buttons) + '</div></div>')
 
 def catalog_filters():
     chips = ['<button type="button" class="filter-chip is-on" data-filter="all" aria-pressed="true">' + t2("All works", "全部作品") + "</button>"]
@@ -437,6 +478,7 @@ def catalog_filters():
                 "学生编号（S01–S09）只是占位。我们还不知道哪幅作品是哪个孩子的，也不知道属于哪个班级。"
             ) + "</p>"
             '<div class="filter-row" role="group" aria-label="Filter works">' + "".join(chips) + "</div>"
+            + story_filter_row(WORKS) +
             '<p class="catalog-status" data-catalog-status role="status"></p>'
             "</div>")
 
