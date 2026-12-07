@@ -5,7 +5,8 @@ import json
 import unittest
 
 from preview_deploy import (API, PREVIEW, WORKER, Blocked, Cloudflare, assert_preview_page,
-                            asset_routing, deploy, json_bytes, settings_for_upload)
+                            asset_routing, deploy, json_bytes, settings_for_upload,
+                            verify_editorial_changes, unique_json)
 
 ACCOUNT = "0" * 32
 AUTH = "fake_cloudflare_token_for_tests"
@@ -87,6 +88,58 @@ class Mock:
                 self.settings["bindings"].pop()
             return reply({"id": WORKER})
         raise AssertionError("Unexpected endpoint")
+
+
+class EditorialScopeTests(unittest.TestCase):
+    def exemplar(self):
+        return {
+            "content/works.json": {"hero": "art", "works": [{"slug": "art"}]},
+            "content/ai-lab.json": {"_note": "Previous", "works": [{"slug": "lab", "orig": "unchanged"}]},
+            "content/catalog.json": {
+                "students": [{"code": "S01", "consent_status": "granted"},
+                             {"code": "S02", "consent_status": "granted"}],
+                "works": [{"slug": "art", "student_code": "S01", "class_slug": "unassigned"}],
+                "lab_sources": [{"slug": "lab", "student_code": "S02", "note": "Previous"}],
+            },
+        }
+
+    def test_granted_hero_note_and_story_metadata(self):
+        old = self.exemplar()
+        new = copy.deepcopy(old)
+        new["content/works.json"]["hero"] = "lab"
+        new["content/ai-lab.json"]["_note"] = "Now in hero"
+        new["content/catalog.json"]["lab_sources"][0]["note"] = "Preview hero"
+        new["content/catalog.json"]["works"][0]["story_categories"] = ["character", "story"]
+        verify_editorial_changes(old, new)
+
+    def test_hero_cannot_point_at_denied_or_unknown_work(self):
+        old = self.exemplar()
+        old["content/catalog.json"]["students"][1]["consent_status"] = "denied"
+        for slug in ("lab", "missing"):
+            with self.subTest(slug=slug), self.assertRaisesRegex(Blocked, "granted consent"):
+                new = copy.deepcopy(old)
+                new["content/works.json"]["hero"] = slug
+                verify_editorial_changes(old, new)
+
+    def test_reject_changes_to_consent_ownership_source_and_schema(self):
+        old = self.exemplar()
+        for path, metadata in (
+            ("students", {"consent_status": "denied"}),
+            ("works", {"student_code": "S02"}),
+            ("works", {"class_slug": "introduced"}),
+            ("works", {"src": "new-private-asset"}),
+            ("lab_sources", {"story_categories": ["environment"]}),
+            ("works", {"story_categories": ["something-else"]}),
+            ("works", {"story_categories": ["story", "story"]}),
+        ):
+            with self.subTest(path=path, metadata=metadata), self.assertRaises(Blocked):
+                new = copy.deepcopy(old)
+                new["content/catalog.json"][path][0].update(metadata)
+                verify_editorial_changes(old, new)
+
+    def test_reject_duplicate_json_keys(self):
+        with self.assertRaisesRegex(Blocked, "Duplicate key"):
+            unique_json('{"hero":"art","hero":"lab"}')
 
 
 class PreviewDeployTests(unittest.TestCase):

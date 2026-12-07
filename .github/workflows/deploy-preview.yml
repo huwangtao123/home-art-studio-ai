@@ -52,6 +52,11 @@ jobs:
           "$py" scripts/check_links.py
           "$py" scripts/test_consent_build.py
           node scripts/test_worker_media.mjs
+          if [ -f scripts/test_story_categories.py ] || [ -f scripts/test_story_filter.mjs ]; then
+            test -f scripts/test_story_categories.py && test -f scripts/test_story_filter.mjs
+            "$py" scripts/test_story_categories.py
+            node scripts/test_story_filter.mjs
+          fi
           git diff --exit-code
           printf 'home=%s\n' "$(sha256sum media-stage/og/home.jpg | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           printf 'wechat=%s\n' "$(sha256sum media-stage/og/wechat-share-300.jpg | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
