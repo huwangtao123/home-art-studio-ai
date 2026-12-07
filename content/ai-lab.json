@@ -1,0 +1,48 @@
+{
+ "_note": "AI lab on the home page. These two paintings are NOT in the hero or portfolio (moved out in v8 to free them). Remixes were made with Grok Imagine from the redacted paintings only (6 images: 3 + 2 + 1 character sheet); scripts/label_ai.py burns in the label. Pre-generated only: no uploads.",
+ "works": [
+  {
+   "slug": "three-cats-on-pink",
+   "orig": "site/assets/originals/three-cats-on-pink-redacted.jpg",
+   "title_en": "Three cats on pink", "title_zh": "粉色背景里的三只猫",
+   "alt_en": "A child's painting of three cats - yellow, red and brown - with a purple vase, a shooting star and a tray of cookies on a pink background",
+   "alt_zh": "孩子画的黄、红、棕三只猫，配紫色花瓶、流星和一盘饼干，背景是粉色",
+   "remixes": [
+    {"style": "gouache", "name": "three-cats-gouache", "src": "three-cats-gouache.jpg", "en": "Gouache picture book", "zh": "水粉绘本",
+     "alt_en": "AI remix: the three cats painting redone as a soft gouache picture-book page", "alt_zh": "AI 再创作：三只猫画成柔和的水粉绘本"},
+    {"style": "clay", "name": "three-cats-clay", "src": "three-cats-clay.jpg", "en": "Clay stop-motion", "zh": "黏土定格",
+     "alt_en": "AI remix: the three cats painting rebuilt as a clay stop-motion set", "alt_zh": "AI 再创作：三只猫做成黏土定格动画场景"},
+    {"style": "riso", "name": "three-cats-riso", "src": "three-cats-riso.jpg", "en": "Risograph print", "zh": "孔版印刷",
+     "alt_en": "AI remix: the three cats painting reprinted as a pink and teal risograph", "alt_zh": "AI 再创作：三只猫变成粉色和青色的孔版印刷"}
+   ]
+  },
+  {
+   "slug": "calico-cat-on-coral",
+   "orig": "site/assets/originals/calico-cat-on-coral-redacted.jpg",
+   "title_en": "Calico cat on coral", "title_zh": "珊瑚红里的三花猫",
+   "alt_en": "A child's painting of a white and orange calico cat with blue eyes next to a pale blue vase of purple flowers on a coral background",
+   "alt_zh": "孩子画的蓝眼睛三花猫，旁边是浅蓝花瓶和紫色花朵，背景是珊瑚红",
+   "remixes": [
+    {"style": "clay", "name": "calico-clay", "src": "calico-clay.jpg", "en": "Clay relief", "zh": "黏土浮雕",
+     "alt_en": "AI remix: the calico cat painting rebuilt as a clay relief", "alt_zh": "AI 再创作：三花猫做成黏土浮雕"},
+    {"style": "watercolor", "name": "calico-watercolor", "src": "calico-watercolor.jpg", "en": "Watercolor", "zh": "水彩",
+     "alt_en": "AI remix: the calico cat painting redone in loose watercolor", "alt_zh": "AI 再创作：三花猫画成轻松的水彩"}
+   ]
+  }
+ ],
+ "character": {
+  "name": "hood-cat-sheet", "src": "hood-cat-sheet.jpg", "from": "three-cats-on-pink",
+  "name_en": "Hoodie", "name_zh": "兜兜",
+  "intro_en": "An invented character drawn from the red cat in the green hood. Not a student's name, and not a character that already exists.",
+  "intro_zh": "根据画里戴绿色头巾的红猫设计的新角色。不是学生的名字，也不是已有的角色。",
+  "alt_en": "AI character sheet: a red cat in a green hood shown sitting, side-on, waving and asleep, with a strawberry and a shooting star",
+  "alt_zh": "AI 角色设定图：戴绿色头巾的红猫，坐着、侧面、挥手和睡觉四个姿势，旁边有草莓和流星"
+ },
+ "clip": {
+  "file": "hood-cat-clip.mp4", "poster": "hood-cat-clip-poster.jpg", "bg": [251, 244, 230],
+  "shots": [
+   {"src": "site/assets/originals/three-cats-on-pink-redacted.jpg", "original": true},
+   {"src": "three-cats-gouache.jpg"}, {"src": "three-cats-clay.jpg"}, {"src": "three-cats-riso.jpg"}, {"src": "hood-cat-sheet.jpg"}
+  ]
+ }
+}

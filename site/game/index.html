@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Find the fish among the lanterns / 灯笼里找小鱼 · It is a studio</title>
+  <meta name="description" content="A little tap game for kids. The hidden fish comes from a student painting; the Lumi remix is labeled AI.">
+  <!-- gen:og -->
+<link rel="canonical" href="https://itsastudio.org/game/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="It is a studio · Bothell">
+<meta property="og:title" content="Find the fish among the lanterns / 灯笼里找小鱼 · It is a studio">
+<meta property="og:description" content="A little tap game for kids. The hidden fish comes from a student painting; the Lumi remix is labeled AI.">
+<meta property="og:url" content="https://itsastudio.org/game/">
+<meta property="og:image" content="https://itsastudio.org/og/home.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="It is a studio · Bothell">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Find the fish among the lanterns / 灯笼里找小鱼 · It is a studio">
+<meta name="twitter:description" content="A little tap game for kids. The hidden fish comes from a student painting; the Lumi remix is labeled AI.">
+<meta name="twitter:image" content="https://itsastudio.org/og/home.jpg">
+<meta name="twitter:image:alt" content="It is a studio · Bothell">
+<!-- /gen:og -->
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../favicon.png" type="image/png" sizes="32x32">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="game.css">
+  <script>
+    (function () {
+      var l;
+      try { var q = new URLSearchParams(location.search).get("lang"); if (q === "zh" || q === "en") l = q; } catch (e) {}
+      if (!l) { try { l = localStorage.getItem("has-demo-lang"); } catch (e2) {} }
+      if (l !== "zh" && l !== "en") l = ((navigator.language || "").toLowerCase().indexOf("zh") === 0) ? "zh" : "en";
+      document.documentElement.lang = l === "zh" ? "zh-Hans" : "en";
+      document.documentElement.setAttribute("data-lang", l);
+    })();
+  </script>
+</head>
+<body class="game-page">
+  <div class="game-shell" data-lumi-game data-asset-base="">
+    <header class="top">
+      <p class="game-tools"><a class="back" href="../index.html" data-i18n="gameBack">← Back to the demo</a>
+      <button type="button" class="lang-toggle" id="lang-toggle" data-i18n="langBtn" data-i18n-aria="langBtnAria">中文</button></p>
+      <h1 data-i18n="gameTitle">Find the fish among the lanterns</h1>
+      <p class="ai-label">AI remix of a student painting / 学生作品的 AI 再创作</p>
+      <p class="credit" data-i18n="gameCredit">The hidden fish is from the original student painting. Lumi is an invented character from an AI remix, never presented as the child's own work.</p>
+    </header>
+    <div class="hud">
+      <p><span data-i18n="gameRound">Round</span> <strong data-round>1</strong> <span data-i18n="gameOf">of</span> 3</p>
+      <p><span data-i18n="gameTaps">Taps left</span>: <strong data-taps>8</strong></p>
+      <p><span data-i18n="gameScore">Score</span>: <strong data-score>0</strong></p>
+      <label class="sound"><input type="checkbox" data-sound autocomplete="off"> <span data-i18n="gameSound">Sound</span></label>
+    </div>
+    <p class="hint" data-i18n="gameHint">Tap the lanterns. A little fish is hiding among them.</p>
+    <div class="board" role="application" data-i18n-aria="gameBoardAria" aria-label="A field of hanging lanterns. Tap to find the fish."></div>
+    <div class="overlay hidden" hidden>
+      <div class="card" role="dialog" aria-labelledby="overlay-title" aria-modal="true">
+        <p class="ai-label">AI remix of a student painting / 学生作品的 AI 再创作</p>
+        <h2 id="overlay-title" data-overlay-title></h2>
+        <p id="overlay-body" data-overlay-body></p>
+        <button type="button" data-overlay-btn class="btn" data-i18n="gameAgain">Play again</button>
+        <a class="back-link" href="../index.html" data-i18n="gameBack">Back to the demo</a>
+      </div>
+    </div>
+  </div>
+  <script src="../js/i18n.js"></script>
+  <script src="game.js"></script>
+  <script>
+    if (window.DemoI18n) {
+      window.DemoI18n.apply();
+      var b = document.getElementById("lang-toggle");
+      if (b) b.addEventListener("click", function () { window.DemoI18n.toggle(); });
+    }
+  </script>
+</body>
+</html>

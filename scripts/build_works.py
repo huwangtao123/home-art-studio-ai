@@ -1,0 +1,571 @@
+#!/usr/bin/env python3
+"""Build the shareable portfolio from content/works.json.
+
+Writes (all under site/):
+  assets/works/<slug>-<w>.{webp,jpg}   responsive images, EXIF stripped
+  og/<slug>.jpg, og/home.jpg           1200x630 share cards
+  work/<slug>/index.html               one page per artwork, with OG/Twitter meta
+  assets/ai/orig-<slug>-<w>.{webp,jpg} originals for the AI lab (content/ai-lab.json)
+  remix/<name>/index.html, og/remix-<name>.jpg   one share page + card per AI remix
+  index.html                           fills the <!-- gen:... --> blocks
+
+SITE_URL comes from site.config.json (absolute og:image / og:url / canonical).
+"""
+import html, json, re, sys
+from pathlib import Path
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+ROOT = Path(__file__).resolve().parent.parent
+SITE = ROOT / "site"
+CFG = json.loads((ROOT / "site.config.json").read_text())
+SITE_URL = CFG["SITE_URL"].rstrip("/")
+NOINDEX = bool(CFG.get("NOINDEX"))
+PAGES_ONLY = "--pages-only" in sys.argv   # skip image/card rendering (CI uses this: encoders and fonts differ by machine)
+DATA = json.loads((ROOT / "content" / "works.json").read_text())
+LAB = json.loads((ROOT / "content" / "ai-lab.json").read_text(encoding="utf-8"))
+WORKS = DATA["works"]
+HERO = DATA["hero"]
+
+PAPER = (243, 238, 228); INK = (26, 22, 18); MUTE = (106, 100, 92); ORIG = (15, 110, 98)
+STUDIO_EN, STUDIO_ZH = "It is a studio", "一个工作室"
+CREDIT_EN = "Student work · shared with parent consent"
+CREDIT_ZH = "学生作品 · 经家长同意分享"
+WIDTHS = (400, 640, 800, 1280)
+
+def font(size, bold=False):
+    f = "/usr/share/fonts/opentype/noto/NotoSerifCJK-%s.ttc" % ("Bold" if bold else "Regular")
+    for i in range(6):
+        ft = ImageFont.truetype(f, size, index=i)
+        if "SC" in ft.getname()[0]:
+            return ft
+    return ImageFont.truetype(f, size)
+
+def sans(size, bold=False):
+    f = "/usr/share/fonts/opentype/noto/NotoSansCJK-%s.ttc" % ("Bold" if bold else "Regular")
+    return ImageFont.truetype(f, size, index=2)
+
+def e(s):
+    return html.escape(s, quote=True)
+
+
+def responsive(w):
+    src = Image.open(ROOT / w["src"]); src.load()
+    src = src.convert("RGB")
+    W, H = src.size
+    w["w"], w["h"] = W, H
+    outdir = SITE / "assets" / "works"; outdir.mkdir(parents=True, exist_ok=True)
+    sizes = sorted({min(W, x) for x in WIDTHS})
+    w["sizes"] = []
+    for tw in sizes:
+        th = round(H * tw / W)
+        base = outdir / f"{w['slug']}-{tw}"
+        if not PAGES_ONLY:
+            im = src.resize((tw, th), Image.LANCZOS) if tw != W else src.copy()
+            im.save(f"{base}.webp", "WEBP", quality=72, method=6)
+            im.save(f"{base}.jpg", "JPEG", quality=80, optimize=True, progressive=True)
+        w["sizes"].append((tw, th))
+    w["big"] = f"assets/works/{w['slug']}-{sizes[-1]}.jpg"
+    return src
+
+def framed(art, max_w, max_h, mat=0.06):
+    a = art.copy(); a.thumbnail((max_w, max_h), Image.LANCZOS)
+    m = max(10, int(min(a.size) * mat)); fr = max(6, m // 3)
+    W, H = a.width + 2 * (m + fr), a.height + 2 * (m + fr)
+    f = Image.new("RGB", (W, H), (40, 33, 27))
+    ImageDraw.Draw(f).rectangle([fr, fr, W - fr - 1, H - fr - 1], fill=(252, 250, 245))
+    f.paste(a, (fr + m, fr + m))
+    return f
+
+def drop(canvas, piece, xy, blur=18, off=(0, 14), alpha=110, angle=0):
+    if angle:
+        piece = piece.convert("RGBA").rotate(angle, resample=Image.BICUBIC, expand=True)
+    else:
+        piece = piece.convert("RGBA")
+    sh = Image.new("RGBA", (piece.width + blur * 4, piece.height + blur * 4), (0, 0, 0, 0))
+    mask = piece.split()[3].point(lambda v: alpha if v else 0)
+    sh.paste((20, 14, 8, 255), (blur * 2, blur * 2), mask)
+    sh = sh.filter(ImageFilter.GaussianBlur(blur))
+    canvas.alpha_composite(sh, (xy[0] - blur * 2 + off[0], xy[1] - blur * 2 + off[1]))
+    canvas.alpha_composite(piece, xy)
+
+def wordmark(d, x, y):
+    d.text((x, y), "It is a studio · Bothell", font=font(30, True), fill=INK)
+    d.text((x, y + 44), "一个工作室 · 儿童艺术课", font=sans(22), fill=MUTE)
+
+def og_work(w, art):
+    c = Image.new("RGBA", (1200, 630), PAPER + (255,))
+    d = ImageDraw.Draw(c)
+    d.rectangle([700, 0, 1200, 630], fill=(232, 223, 207, 255))
+    fr = framed(art, 470, 470)
+    x = 700 + (500 - fr.width) // 2 - 40 if fr.width < 520 else 1200 - fr.width - 40
+    x = max(560, min(x, 1200 - fr.width - 30)); y = (630 - fr.height) // 2 - 6
+    drop(c, fr, (x, y))
+    wordmark(d, 64, 60)
+    tx = 64; ty = 210
+    title = w["title_en"]
+    ft = font(56, True)
+    while d.textlength(title, font=ft) > x - tx - 40 and ft.size > 34:
+        ft = font(ft.size - 4, True)
+    d.text((tx, ty), title, font=ft, fill=INK)
+    d.text((tx, ty + ft.size + 18), w["title_zh"], font=sans(34, True), fill=INK)
+    pill = "STUDENT WORK · 学生作品"; pf = sans(18, True)
+    d.rectangle([tx, 430, tx + int(d.textlength(pill, font=pf)) + 24, 462], fill=ORIG + (255,))
+    d.text((tx + 12, 433), pill, font=pf, fill=(255, 255, 255))
+    d.text((tx, 478), "Kids' art classes · ages 4-6 · 7-10 · 11+", font=sans(22), fill=MUTE)
+    d.text((tx, 512), "Bothell, WA 儿童艺术课 · 小班教学", font=sans(22), fill=MUTE)
+    out = SITE / "og"; out.mkdir(exist_ok=True)
+    c.convert("RGB").save(out / f"{w['slug']}.jpg", "JPEG", quality=86, optimize=True)
+
+def og_home(arts):
+    c = Image.new("RGBA", (1200, 630), PAPER + (255,))
+    d = ImageDraw.Draw(c)
+    d.rectangle([640, 0, 1200, 630], fill=(232, 223, 207, 255))
+    picks = arts[:3]
+    spots = [((680, 110), -5, 270), ((925, 70), 4, 250), ((790, 235), 2, 290)]
+    for art, (xy, ang, size) in zip([picks[1], picks[2], picks[0]], spots):
+        fr = framed(art, size, size)
+        drop(c, fr, xy, angle=ang)
+    d.text((64, 150), "It is a studio", font=font(76, True), fill=INK)
+    d.text((64, 250), "一个工作室", font=sans(48, True), fill=INK)
+    d.text((64, 340), "Kids' art classes in Bothell, WA", font=sans(28), fill=INK)
+    d.text((64, 384), "Bothell 儿童艺术课 · 小班教学", font=sans(28), fill=INK)
+    d.text((64, 470), "Ages 4-6 · 7-10 · 11+   See the student portfolio", font=sans(22), fill=MUTE)
+    d.text((64, 504), "4-6 岁 · 7-10 岁 · 11 岁以上   学生作品集", font=sans(22), fill=MUTE)
+    c.convert("RGB").save(SITE / "og" / "home.jpg", "JPEG", quality=86, optimize=True)
+
+def picture(w, prefix, sizes_attr, eager=False, cls=""):
+    webp = ", ".join(f"{prefix}assets/works/{w['slug']}-{tw}.webp {tw}w" for tw, _ in w["sizes"])
+    jpg = ", ".join(f"{prefix}assets/works/{w['slug']}-{tw}.jpg {tw}w" for tw, _ in w["sizes"])
+    tw, th = w["sizes"][0]
+    load = 'fetchpriority="high" decoding="async"' if eager else 'loading="lazy" decoding="async"'
+    return (f'<picture><source type="image/webp" srcset="{webp}" sizes="{sizes_attr}">'
+            f'<img class="{cls}" src="{prefix}assets/works/{w["slug"]}-{tw}.jpg" srcset="{jpg}" sizes="{sizes_attr}" '
+            f'width="{w["w"]}" height="{w["h"]}" {load} alt="{e(w["alt_en"])}" data-alt-en="{e(w["alt_en"])}" data-alt-zh="{e(w["alt_zh"])}"></picture>')
+
+def t2(en, zh, tag="span", cls=""):
+    c = f' class="{cls}"' if cls else ""
+    return f'<{tag}{c} data-en="{e(en)}" data-zh="{e(zh)}">{e(en)}</{tag}>'
+
+def share_buttons(w, prefix):
+    # share.js builds the URL at runtime from location.origin + this path, so previews share their own URL
+    path = f"/work/{w['slug']}/"
+    return (f'<div class="share" data-share-path="{path}" data-share-title="{e(w["title_en"])} · {STUDIO_EN}" '
+            f'data-share-title-zh="{e(w["title_zh"])} · {STUDIO_ZH}" data-share-img="{prefix}{w["big"]}" data-share-file="{w["slug"]}.jpg">'
+            f'<button type="button" class="share-btn" data-share>{t2("Share", "分享")}</button>'
+            f'<button type="button" class="share-btn ghost" data-copy>{t2("Copy link", "复制链接")}</button>'
+            f'<a class="share-btn ghost" href="{prefix}{w["big"]}" download="{w["slug"]}-it-is-a-studio.jpg">{t2("Save image", "保存图片")}</a>'
+            f'<span class="share-toast" role="status" aria-live="polite"></span></div>')
+
+def credit():
+    return t2(CREDIT_EN, CREDIT_ZH, cls="credit-line")
+
+LANG_SCRIPT = """<script>
+    (function () {
+      var l;
+      try { var q = new URLSearchParams(location.search).get("lang"); if (q === "zh" || q === "en") l = q; } catch (e) {}
+      if (!l) { try { l = localStorage.getItem("has-demo-lang"); } catch (e2) {} }
+      if (l !== "zh" && l !== "en") l = ((navigator.language || "").toLowerCase().indexOf("zh") === 0) ? "zh" : "en";
+      document.documentElement.lang = l === "zh" ? "zh-Hans" : "en";
+      document.documentElement.setAttribute("data-lang", l);
+    })();
+  </script>"""
+
+def og_meta(title, desc, url, img, alt, kind="website"):
+    return "\n".join((['<meta name="robots" content="noindex, nofollow">'] if NOINDEX else []) + [
+        f'<link rel="canonical" href="{url}">',
+        f'<meta property="og:type" content="{kind}">',
+        f'<meta property="og:site_name" content="{STUDIO_EN} · Bothell">',
+        f'<meta property="og:title" content="{e(title)}">',
+        f'<meta property="og:description" content="{e(desc)}">',
+        f'<meta property="og:url" content="{url}">',
+        f'<meta property="og:image" content="{img}">',
+        '<meta property="og:image:width" content="1200">',
+        '<meta property="og:image:height" content="630">',
+        f'<meta property="og:image:alt" content="{e(alt)}">',
+        '<meta name="twitter:card" content="summary_large_image">',
+        f'<meta name="twitter:title" content="{e(title)}">',
+        f'<meta name="twitter:description" content="{e(desc)}">',
+        f'<meta name="twitter:image" content="{img}">',
+        f'<meta name="twitter:image:alt" content="{e(alt)}">',
+    ])
+
+def work_page(w, i):
+    n = len(WORKS); prev = WORKS[(i - 1) % n]; nxt = WORKS[(i + 1) % n]
+    p = "../../"
+    url = f"{SITE_URL}/work/{w['slug']}/"
+    title = f"{w['title_en']} / {w['title_zh']} · Student work · {STUDIO_EN}"
+    desc = f"{w['caption_en']} Student work from {STUDIO_EN}, a kids' art studio in Bothell, WA. Shared with parent consent."
+    meta = og_meta(title, desc, url, f"{SITE_URL}/og/{w['slug']}.jpg", f"{w['title_en']}, a framed student painting. {STUDIO_EN} · Bothell", kind="article")
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{e(title)}</title>
+  <meta name="description" content="{e(desc)}">
+  {meta}
+  <link rel="icon" href="{p}favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="{p}style.css">
+  {LANG_SCRIPT}
+</head>
+<body class="work-page" data-page="work" data-title-en="{e(title)}" data-title-zh="{e(w['title_zh'] + ' · 学生作品 · 一个工作室')}">
+  <header class="mast">
+    <a class="wordmark" href="{p}index.html">It is a studio <span>Bothell</span></a>
+    <nav aria-label="Pages">
+      <a href="{p}index.html#portfolio">{t2("Portfolio", "作品集")}</a>
+      <a href="{p}index.html#ai">{t2("Try AI", "AI 体验")}</a>
+      <a href="{p}index.html#contact">{t2("Contact", "联系")}</a>
+    </nav>
+    <button type="button" class="lang-toggle" id="lang-toggle" data-en="中文" data-zh="EN" data-i18n-aria="langBtnAria" aria-label="Switch to Chinese">中文</button>
+  </header>
+  <main class="work">
+    <figure class="work-figure">
+      <div class="frame">{picture(w, p, "(min-width: 900px) 56vw, 92vw", eager=True)}</div>
+    </figure>
+    <div class="work-copy">
+      <p class="kicker">{t2("Student portfolio", "学生作品集")}</p>
+      <h1>{t2(w["title_en"], w["title_zh"])}</h1>
+      <p class="work-cap">{t2(w["caption_en"], w["caption_zh"])}</p>
+      <p class="work-credit">{credit()}</p>
+      {share_buttons(w, p)}
+      <aside class="cta-box">
+        <p class="cta-title">{t2("Kids' art classes in Bothell", "Bothell 儿童艺术课")}</p>
+        <p>{t2("Ages 4-6, 7-10 and 11+. Small groups, with room for individual guidance.", "4-6 岁、7-10 岁、11 岁以上。小班教学，方便个别指导。")}</p>
+        <p class="cta-row"><a class="btn-solid" href="{p}index.html#contact">{t2("Ask about classes on WeChat", "微信咨询课程")}</a>
+        <a class="btn-text" href="{p}index.html#portfolio">{t2("See the portfolio", "看作品集")}</a></p>
+      </aside>
+      <nav class="work-nav" aria-label="More works">
+        <a href="../{prev['slug']}/">← {t2(prev["title_en"], prev["title_zh"])}</a>
+        <a href="../{nxt['slug']}/">{t2(nxt["title_en"], nxt["title_zh"])} →</a>
+      </nav>
+    </div>
+  </main>
+  {feedback_block("work", p, only={"work", "portfolio", "other"})}
+  <footer>
+    <p>{t2("Student paintings shown with no names or signatures. Children's faces are softly blurred where shown.", "学生作品不含姓名或签名，照片中朝向镜头的孩子面部已做轻度柔化。")}</p>
+    <p><a href="{p}index.html">{t2("Back to It is a studio", "返回一个工作室")}</a></p>
+  </footer>
+  <script src="{p}js/i18n.js"></script>
+  <script src="{p}js/share.js"></script>
+  <script src="{p}js/feedback.js" defer></script>
+</body>
+</html>
+"""
+
+def tile(w):
+    return f"""<figure class="work-tile">
+          <a class="tile-link" href="work/{w['slug']}/">{picture(w, "", "(min-width: 900px) 30vw, (min-width: 600px) 45vw, 46vw")}</a>
+          <figcaption>
+            <a class="tile-title" href="work/{w['slug']}/">{t2(w["title_en"], w["title_zh"])}</a>
+            <span class="tile-credit">{credit()}</span>
+            {share_buttons(w, "")}
+          </figcaption>
+        </figure>"""
+
+def hero_block(w):
+    return f"""<figure class="mhero-art">
+          <div class="frame">{picture(w, "", "(min-width: 900px) 44vw, 86vw", eager=True)}</div>
+          <figcaption>{credit()} · <a href="work/{w['slug']}/">{t2(w["title_en"], w["title_zh"])}</a></figcaption>
+        </figure>"""
+
+def studio_photos_block():
+    from PIL import Image
+    items = json.loads((ROOT / "content" / "studio-photos.json").read_text(encoding="utf-8"))
+    out = []
+    for it in items:
+        s = it["slug"]
+        ws = sorted(int(f.stem.rsplit("-", 1)[1]) for f in (SITE / "assets" / "studio").glob(f"{s}-*.webp"))
+        W, H = Image.open(SITE / "assets" / "studio" / f"{s}-{ws[-1]}.jpg").size
+        webp = ", ".join(f"assets/studio/{s}-{w}.webp {w}w" for w in ws)
+        jpg = ", ".join(f"assets/studio/{s}-{w}.jpg {w}w" for w in ws)
+        sizes = "(min-width: 900px) 30vw, 46vw"
+        out.append(f'''<figure class="sp"><picture><source type="image/webp" srcset="{webp}" sizes="{sizes}"><img src="assets/studio/{s}-{ws[0]}.jpg" srcset="{jpg}" sizes="{sizes}" width="{W}" height="{H}" loading="lazy" decoding="async" alt="{e(it["alt_en"])}" data-alt-en="{e(it["alt_en"])}" data-alt-zh="{e(it["alt_zh"])}"></picture></figure>''')
+    return '<div class="studio-photos">\n' + "\n".join(out) + '\n</div>\n<p class="sp-credit">' + t2("Real photos from our classes, not AI. Children's faces are softly blurred where shown.", "课堂真实照片，非 AI 生成。朝向镜头的孩子面部已做轻度柔化。") + "</p>"
+
+
+# ---------------------------------------------------------------- AI lab
+AI_LABEL = "AI remix of a student painting / 学生作品的 AI 再创作"
+AI_BLUE = (21, 87, 212)
+
+def lab_orig(w):
+    src = Image.open(ROOT / w["orig"]); src.load(); src = src.convert("RGB")
+    w["w"], w["h"] = src.size
+    out = SITE / "assets" / "ai"; out.mkdir(parents=True, exist_ok=True)
+    for tw in (640, 1024):
+        tw2 = min(tw, src.width); th = round(src.height * tw2 / src.width)
+        base = out / f"orig-{w['slug']}-{tw}"
+        if not PAGES_ONLY:
+            im = src.resize((tw2, th), Image.LANCZOS) if tw2 != src.width else src.copy()
+            if tw == 640: im.save(f"{base}.webp", "WEBP", quality=74, method=6)
+            im.save(f"{base}.jpg", "JPEG", quality=80, optimize=True, progressive=True)
+    return src
+
+def remix_size(r):
+    return Image.open(SITE / "assets" / "ai" / f"{r['name']}.jpg").size
+
+def og_remix(w, r, orig):
+    c = Image.new("RGBA", (1200, 630), PAPER + (255,)); d = ImageDraw.Draw(c)
+    d.rectangle([640, 0, 1200, 630], fill=(232, 223, 207, 255))
+    ai = Image.open(SITE / "assets" / "ai" / f"{r['name']}.jpg").convert("RGB")
+    a = ai.copy(); a.thumbnail((500, 520), Image.LANCZOS)
+    drop(c, a, (1200 - a.width - 32, max(40, (630 - a.height) // 2)))
+    wordmark(d, 48, 40)
+    col_w = 560
+    title, ft = r["en"], font(44, True)
+    while d.textlength(title, font=ft) > col_w and ft.size > 28:
+        ft = font(ft.size - 2, True)
+    d.text((48, 150), title, font=ft, fill=INK)
+    sub = f"{r['zh']} · {w['title_zh']}"
+    sf = sans(26, True)
+    while d.textlength(sub, font=sf) > col_w and sf.size > 18:
+        sf = sans(sf.size - 1, True)
+    d.text((48, 150 + ft.size + 10), sub, font=sf, fill=INK)
+    pf = sans(16, True); pill = "AI REMIX OF A STUDENT PAINTING"
+    py = 150 + ft.size + 10 + sf.size + 22
+    d.rectangle([48, py, 48 + int(d.textlength(pill, font=pf)) + 24, py + 30], fill=AI_BLUE + (255,))
+    d.text((60, py + 3), pill, font=pf, fill=(255, 255, 255))
+    d.text((48, py + 36), "学生作品的 AI 再创作", font=sans(20, True), fill=AI_BLUE)
+    fr = framed(orig, 160, 160)
+    drop(c, fr, (48, 430))
+    d.text((48 + fr.width + 16, 468), "Original student painting", font=sans(18), fill=MUTE)
+    d.text((48 + fr.width + 16, 496), "学生原作", font=sans(18), fill=MUTE)
+    d.text((48 + fr.width + 16, 540), "Kids' art classes · Bothell, WA", font=sans(16), fill=MUTE)
+    c.convert("RGB").save(SITE / "og" / f"remix-{r['name']}.jpg", "JPEG", quality=86, optimize=True)
+
+def remix_share(w, r, prefix):
+    path = f"/remix/{r['name']}/"
+    return (f'<div class="share" data-share-path="{path}" data-share-title="{e(r["en"])} · AI remix of a student painting · {STUDIO_EN}" '
+            f'data-share-title-zh="{e(r["zh"])} · 学生作品的 AI 再创作 · {STUDIO_ZH}" data-share-text="AI remix of a student painting from {STUDIO_EN}, Bothell" '
+            f'data-share-text-zh="{STUDIO_ZH}（Bothell）学生作品的 AI 再创作" data-share-img="{prefix}assets/ai/{r["name"]}.jpg" data-share-file="{r["name"]}-ai-remix.jpg">'
+            f'<button type="button" class="share-btn" data-share>{t2("Share this remix", "分享这张")}</button>'
+            f'<button type="button" class="share-btn ghost" data-copy>{t2("Copy link", "复制链接")}</button>'
+            f'<a class="share-btn ghost" data-save href="{prefix}assets/ai/{r["name"]}.jpg" download="{r["name"]}-ai-remix.jpg">{t2("Save image", "保存图片")}</a>'
+            f'<span class="share-toast" role="status" aria-live="polite"></span></div>')
+
+FEEDBACK_SECTIONS = [("home", "This page", "这个页面"), ("ai-lab", "AI remix lab", "AI 再创作体验"), ("portfolio", "Portfolio", "作品集"),
+                     ("studio", "Classes and photos", "课程和照片"), ("game", "Mini-game", "小游戏"), ("remix", "This remix", "这张再创作"),
+                     ("work", "This painting", "这幅作品"), ("other", "Something else", "其他")]
+
+def feedback_block(default="home", prefix="", only=None):
+    opts = "".join(f'<option value="{k}"{" selected" if k == default else ""} data-en="{e(en)}" data-zh="{e(zh)}">{e(en)}</option>'
+                   for k, en, zh in FEEDBACK_SECTIONS if (only is None or k in only))
+    return f"""<section id="feedback" class="fb" hidden aria-labelledby="fb-title">
+      <form class="fb-form" data-feedback data-endpoint="/api/feedback" novalidate>
+        <h2 id="fb-title" class="fb-title">{t2("How was it? Tell us in one tap.", "感觉怎么样？点一下告诉我们。")}</h2>
+        <p class="fb-sub">{t2("Your feedback helps this demo keep getting better.", "你的反馈会让这个演示持续变好。")}</p>
+        <div class="fb-reacts" role="group" data-aria-en="Pick a reaction" data-aria-zh="选择一个反应" aria-label="Pick a reaction">
+          <button type="button" class="fb-react" data-reaction="love" aria-pressed="false"><span class="fb-emoji" aria-hidden="true">❤️</span>{t2("Love it", "很喜欢")}</button>
+          <button type="button" class="fb-react" data-reaction="like" aria-pressed="false"><span class="fb-emoji" aria-hidden="true">🙂</span>{t2("Nice", "不错")}</button>
+          <button type="button" class="fb-react" data-reaction="unsure" aria-pressed="false"><span class="fb-emoji" aria-hidden="true">🤔</span>{t2("Not sure", "有疑问")}</button>
+        </div>
+        <div class="fb-more">
+          <label class="fb-label" for="fb-section">{t2("About", "关于")}</label>
+          <select id="fb-section" name="section" class="fb-select">{opts}</select>
+          <label class="fb-label" for="fb-comment">{t2("Comment (optional)", "留言（可选）")}</label>
+          <textarea id="fb-comment" name="comment" class="fb-text" maxlength="500" rows="3" data-ph-en="What worked, what was confusing?" data-ph-zh="哪里好，哪里看不懂？" placeholder="What worked, what was confusing?" aria-describedby="fb-privacy"></textarea>
+          <p class="fb-meta"><span id="fb-privacy" class="fb-privacy">{t2("Please don't write names, emails, phone numbers or other personal details. We only keep your reaction, comment, the section, page and language, and an anonymous code used only to limit spam.", "请不要写姓名、邮箱、电话等个人信息。我们只保存你的反应、留言、版块、页面和语言，以及一个仅用于限制垃圾信息的匿名代码。")}</span> <span class="fb-count" aria-live="off">0/500</span></p>
+          <div class="fb-hp" aria-hidden="true"><label>Notes <input type="text" name="hp_note" tabindex="-1" autocomplete="off"></label></div>
+          <button type="submit" class="btn-solid fb-send">{t2("Send feedback", "发送反馈")}</button>
+        </div>
+        <p class="fb-status" role="status" aria-live="polite"></p>
+      </form>
+    </section>"""
+
+def remix_page(w, r, all_remixes):
+    p = "../../"
+    url = f"{SITE_URL}/remix/{r['name']}/"
+    title = f"{r['en']} · AI remix of a student painting · {STUDIO_EN}"
+    desc = f"{r['en']}: an AI remix of the student painting \u201c{w['title_en']}\u201d, made with AI and clearly labeled. Not the child's own work. {STUDIO_EN}, kids' art classes in Bothell, WA."
+    meta = og_meta(title, desc, url, f"{SITE_URL}/og/remix-{r['name']}.jpg", f"{r['en']} AI remix next to the original student painting. AI remix of a student painting.", kind="article")
+    W, H = remix_size(r)
+    others = " ".join(f'<a class="chip-link{" is-on" if o["name"] == r["name"] else ""}" href="../{o["name"]}/">{t2(o["en"], o["zh"])}</a>' for o in all_remixes)
+    cap_en = "An AI remix of the student painting \u201c" + w["title_en"] + "\u201d. Made with AI from the painting, not by the child, and never presented as the child's own work."
+    cap_zh = "根据学生作品「" + w["title_zh"] + "」用 AI 再创作。这不是孩子画的，也不会被当成孩子的作品。"
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{e(title)}</title>
+  <meta name="description" content="{e(desc)}">
+  {meta}
+  <link rel="icon" href="{p}favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="{p}style.css">
+  {LANG_SCRIPT}
+</head>
+<body class="work-page remix-page" data-page="work" data-title-en="{e(title)}" data-title-zh="{e(r['zh'] + ' · 学生作品的 AI 再创作 · 一个工作室')}">
+  <header class="mast">
+    <a class="wordmark" href="{p}index.html">It is a studio <span>Bothell</span></a>
+    <nav aria-label="Pages">
+      <a href="{p}index.html#ai">{t2("Try AI", "AI 体验")}</a>
+      <a href="{p}index.html#portfolio">{t2("Portfolio", "作品集")}</a>
+      <a href="{p}index.html#contact">{t2("Contact", "联系")}</a>
+    </nav>
+    <button type="button" class="lang-toggle" id="lang-toggle" data-en="中文" data-zh="EN" data-i18n-aria="langBtnAria" aria-label="Switch to Chinese">中文</button>
+  </header>
+  <main class="work">
+    <figure class="work-figure">
+      <div class="frame frame-ai"><img src="{p}assets/ai/{r['name']}-640.jpg" srcset="{p}assets/ai/{r['name']}-640.jpg 640w, {p}assets/ai/{r['name']}.jpg {W}w" sizes="(min-width: 900px) 56vw, 92vw" width="{W}" height="{H}" fetchpriority="high" decoding="async" alt="{e(r['alt_en'])}" data-alt-en="{e(r['alt_en'])}" data-alt-zh="{e(r['alt_zh'])}"></div>
+      <figcaption class="ai-label-line"><span class="tag tag-ai">AI</span> {AI_LABEL}</figcaption>
+    </figure>
+    <div class="work-copy">
+      <p class="kicker">{t2("AI remix lab", "AI 再创作体验")}</p>
+      <h1>{t2(r["en"], r["zh"])}</h1>
+      <p class="work-cap">{t2(cap_en, cap_zh)}</p>
+      <figure class="remix-orig">
+        <img src="{p}assets/ai/orig-{w['slug']}-640.jpg" width="{w['w']}" height="{w['h']}" loading="lazy" decoding="async" alt="{e(w['alt_en'])}" data-alt-en="{e(w['alt_en'])}" data-alt-zh="{e(w['alt_zh'])}">
+        <figcaption><span class="tag tag-orig">{t2("Original", "原作")}</span> {credit()}</figcaption>
+      </figure>
+      {remix_share(w, r, p)}
+      <p class="remix-more">{t2("More looks:", "更多风格：")} {others}</p>
+      <p class="cta-row"><a class="btn-solid" href="{p}index.html#ai">{t2("Try the AI remix lab", "去试试 AI 再创作")}</a>
+      <a class="btn-text" href="{p}index.html#contact">{t2("Ask about classes on WeChat", "微信咨询课程")}</a></p>
+    </div>
+  </main>
+  {feedback_block("remix", p, only={"remix", "ai-lab", "other"})}
+  <footer>
+    <p>{t2("Every AI image is labeled \u201cAI remix of a student painting\u201d and is never presented as a child's own work. No uploads: these remixes were made in advance.", "每张 AI 图都标明「学生作品的 AI 再创作」，不会被当成孩子的作品。不接受上传：这些再创作都是事先做好的。")}</p>
+    <p><a href="{p}index.html">{t2("Back to It is a studio", "返回一个工作室")}</a></p>
+  </footer>
+  <script src="{p}js/i18n.js"></script>
+  <script src="{p}js/share.js"></script>
+  <script src="{p}js/feedback.js" defer></script>
+</body>
+</html>
+"""
+
+def lab_pick(i, w):
+    on = i == 0
+    return (f'<button type="button" class="lab-pick{" is-on" if on else ""}" data-work="{i}" aria-pressed="{"true" if on else "false"}">'
+            f'<img data-src="assets/ai/orig-{w["slug"]}-640.webp" width="{w["w"]}" height="{w["h"]}" alt="" decoding="async">'
+            f'{t2(w["title_en"], w["title_zh"], cls="lab-pick-name")}</button>')
+
+def ailab_block():
+    works = LAB["works"]; ch = LAB["character"]; clip = LAB["clip"]
+    data = {"works": []}
+    for w in works:
+        data["works"].append({"slug": w["slug"], "en": w["title_en"], "zh": w["title_zh"], "w": w["w"], "h": w["h"],
+                              "altEn": w["alt_en"], "altZh": w["alt_zh"],
+                              "remixes": [{"name": r["name"], "en": r["en"], "zh": r["zh"], "altEn": r["alt_en"], "altZh": r["alt_zh"],
+                                           "w": remix_size(r)[0], "h": remix_size(r)[1]} for r in w["remixes"]]})
+    w0 = works[0]; r0 = w0["remixes"][0]; W0, H0 = remix_size(r0)
+    picks = "".join(lab_pick(i, w) for i, w in enumerate(works))
+    chips = "".join(f'<button type="button" class="lab-style{" is-on" if j == 0 else ""}" data-idx="{j}" aria-pressed="{"true" if j == 0 else "false"}">{t2(r["en"], r["zh"])}</button>' for j, r in enumerate(w0["remixes"]))
+    links = " · ".join(f'<a href="remix/{r["name"]}/">{t2(r["en"], r["zh"])}</a>' for w in works for r in w["remixes"])
+    cw, chh = Image.open(SITE / "assets" / "ai" / f"{ch['name']}.jpg").size
+    payload = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+    return f"""<section id="ai" class="ailab" data-chapter-key="chapterWeek1" aria-labelledby="ailab-title">
+      <div class="ailab-in">
+        <header class="ailab-head">
+          <p class="kicker ailab-kicker"><span class="tag tag-ai">AI</span> {t2("AI extension · try it yourself", "AI 延展 · 亲手试试")}</p>
+          <h2 id="ailab-title" class="ailab-title">{t2("Turn a student painting into something new.", "把一幅学生作品，变成新的作品。")}</h2>
+          <p class="ailab-intro">{t2("Pick a painting, tap a style, drag to compare, then meet the character and share your favorite. Every remix was made in advance with AI from a student painting and is clearly labeled. Nothing is uploaded.", "选一幅画，点一个风格，拖动对比，再认识画里长出来的小角色，把喜欢的分享出去。每张再创作都是事先用 AI 根据学生作品做好的，并清楚标注。不需要上传任何东西。")}</p>
+        </header>
+        <div class="lab" data-ailab>
+          <script type="application/json" class="lab-data">{payload}</script>
+          <div class="lab-controls">
+            <div class="lab-step"><p class="lab-step-t"><span class="lab-n">1</span>{t2("Pick a painting", "选一幅画")}</p>
+              <div class="lab-picks" role="group" data-aria-en="Student painting" data-aria-zh="学生作品" aria-label="Student painting">{picks}</div></div>
+            <div class="lab-step"><p class="lab-step-t"><span class="lab-n">2</span>{t2("Pick a style", "选一个风格")}</p>
+              <div class="lab-styles" role="group" data-aria-en="AI style" data-aria-zh="AI 风格" aria-label="AI style">{chips}</div></div>
+          </div>
+          <div class="lab-stage">
+            <div class="compare lab-compare" data-compare style="--ar:{W0}/{H0}">
+              <img class="compare-ai" data-src="assets/ai/{r0['name']}-640.jpg" data-srcset="assets/ai/{r0['name']}-640.jpg 640w, assets/ai/{r0['name']}.jpg {W0}w" sizes="(min-width: 900px) 600px, 92vw" width="{W0}" height="{H0}" alt="{e(r0['alt_en'])}" draggable="false">
+              <div class="compare-orig-wrap">
+                <img class="compare-orig" data-src="assets/ai/orig-{w0['slug']}-640.jpg" data-srcset="assets/ai/orig-{w0['slug']}-640.jpg 640w, assets/ai/orig-{w0['slug']}-1024.jpg 1024w" sizes="(min-width: 900px) 600px, 92vw" width="{w0['w']}" height="{w0['h']}" alt="{e(w0['alt_en'])}" draggable="false">
+              </div>
+              <div class="compare-handle" aria-hidden="true"></div>
+              <input class="compare-range" type="range" min="0" max="100" value="50" data-aria-en="Drag to compare the original painting with the AI remix" data-aria-zh="拖动对比原作和 AI 再创作" aria-label="Drag to compare the original painting with the AI remix">
+              <span class="compare-tag left"><span class="tag tag-orig">{t2("Original", "原作")}</span></span>
+              <span class="compare-tag right"><span class="tag tag-ai">{t2("AI remix", "AI 再创作")}</span></span>
+              <p class="lab-compare-label"><span class="tag tag-ai">AI</span> {AI_LABEL}</p>
+            </div>
+            <p class="lab-label"><span class="tag tag-ai">AI</span> {AI_LABEL} · <span class="lab-now" data-en="{e(r0['en'])}" data-zh="{e(r0['zh'])}">{e(r0['en'])}</span></p>
+            <p class="lab-hint">{t2("Drag the handle: left is the original painting, right is the AI remix.", "拖动中间的圆点：左边是原作，右边是 AI 再创作。")}</p>
+            <div class="lab-share"><p class="lab-step-t"><span class="lab-n">3</span>{t2("Share or save this remix", "分享或保存这张")}</p>
+              {remix_share(w0, r0, "")}</div>
+          </div>
+          <div class="lab-more">
+            <figure class="lab-card">
+              <img data-src="assets/ai/{ch['name']}-640.webp" data-srcset="assets/ai/{ch['name']}-640.webp 640w, assets/ai/{ch['name']}.jpg {cw}w" sizes="(min-width: 900px) 460px, 92vw" width="{cw}" height="{chh}" alt="{e(ch['alt_en'])}" data-alt-en="{e(ch['alt_en'])}" data-alt-zh="{e(ch['alt_zh'])}" decoding="async">
+              <figcaption><p class="lab-step-t"><span class="lab-n">4</span>{t2("Meet " + ch["name_en"] + " / " + ch["name_zh"], "认识" + ch["name_zh"] + " / " + ch["name_en"])}</p>
+                <p class="lab-cap">{t2(ch["intro_en"], ch["intro_zh"])}</p>
+                <p class="lab-ai-line"><span class="tag tag-ai">AI</span> {AI_LABEL}</p></figcaption>
+            </figure>
+            <figure class="lab-card">
+              <video class="lab-video" muted playsinline loop preload="none" controls data-lab-poster="assets/ai/{clip['poster']}" width="1280" height="720">
+                <source data-src="assets/ai/{clip['file']}" type="video/mp4">
+              </video>
+              <figcaption><p class="lab-step-t"><span class="lab-n">5</span>{t2("A 10-second clip to send to family", "一段 10 秒小片，发给家人")}</p>
+                <p class="lab-cap">{t2("From the original painting to three AI looks and the new character. Labeled as an AI remix of a student painting.", "从原作到三种 AI 风格，再到新角色。已标明这是学生作品的 AI 再创作。")}</p>
+                <p class="lab-ai-line"><span class="tag tag-ai">AI</span> {AI_LABEL}</p></figcaption>
+            </figure>
+          </div>
+          <div class="lab-play"><a class="btn-solid" href="game/">{t2("Play the find-the-fish game", "玩「找小鱼」小游戏")}</a>
+            <p class="lab-cap">{t2("A tap game for kids, with a fish from a student painting.", "给孩子的点点小游戏，小鱼来自学生作品。")}</p></div>
+          <p class="lab-links">{t2("All remix pages:", "全部再创作页面：")} {links}</p>
+        </div>
+      </div>
+    </section>"""
+
+def prune(dirname, keep):
+    import shutil
+    base = SITE / dirname
+    if not base.exists(): return
+    for d in base.iterdir():
+        if d.is_dir() and d.name not in keep: shutil.rmtree(d)
+
+
+def inject(text, name, block):
+    pat = re.compile(r"(<!-- gen:%s -->)(.*?)(<!-- /gen:%s -->)" % (name, name), re.S)
+    if not pat.search(text):
+        raise SystemExit(f"missing marker gen:{name} in index.html")
+    return pat.sub(lambda m: m.group(1) + "\n" + block + "\n" + m.group(3), text)
+
+def main():
+    arts = {}
+    for w in WORKS:
+        arts[w["slug"]] = responsive(w)
+        if not PAGES_ONLY: og_work(w, arts[w["slug"]])
+    hero = next(w for w in WORKS if w["slug"] == HERO)
+    if not PAGES_ONLY: og_home([arts[HERO]] + [arts[w["slug"]] for w in WORKS if w["slug"] != HERO])
+    for i, w in enumerate(WORKS):
+        d = SITE / "work" / w["slug"]; d.mkdir(parents=True, exist_ok=True)
+        (d / "index.html").write_text(work_page(w, i), encoding="utf-8")
+    prune("work", {w["slug"] for w in WORKS})
+    if not PAGES_ONLY:
+        live = {w["slug"] for w in WORKS}
+        for f in (SITE / "assets" / "works").glob("*"):
+            if f.name.rsplit("-", 1)[0] not in live: f.unlink()
+        for f in (SITE / "og").glob("*.jpg"):
+            if f.stem != "home" and not f.stem.startswith("remix-") and f.stem not in live: f.unlink()
+    names = set()
+    for w in LAB["works"]:
+        orig = lab_orig(w)
+        for r in w["remixes"]:
+            names.add(r["name"])
+            if not PAGES_ONLY: og_remix(w, r, orig)
+            d = SITE / "remix" / r["name"]; d.mkdir(parents=True, exist_ok=True)
+            (d / "index.html").write_text(remix_page(w, r, w["remixes"]), encoding="utf-8")
+    prune("remix", names)
+    idx = SITE / "index.html"; text = idx.read_text(encoding="utf-8")
+    home_meta = og_meta(f"{STUDIO_EN} / {STUDIO_ZH} · Kids' art classes in Bothell, WA",
+                        "Kids' art classes in Bothell, WA: ages 4-6, 7-10 and 11+, in small groups. See the student portfolio and ask about classes on WeChat.",
+                        f"{SITE_URL}/", f"{SITE_URL}/og/home.jpg", f"{STUDIO_EN} · Bothell, with three framed student paintings")
+    text = inject(text, "og", home_meta)
+    gp = SITE / "game" / "index.html"
+    game_meta = og_meta("Find the fish among the lanterns / 灯笼里找小鱼 · It is a studio",
+                        "A little tap game for kids. The hidden fish comes from a student painting; the Lumi remix is labeled AI.",
+                        f"{SITE_URL}/game/", f"{SITE_URL}/og/home.jpg", f"{STUDIO_EN} · Bothell")
+    gp.write_text(inject(gp.read_text(encoding="utf-8"), "og", game_meta), encoding="utf-8")
+    text = inject(text, "hero", hero_block(hero))
+    text = inject(text, "studio-photos", studio_photos_block())
+    text = inject(text, "works", "\n".join(tile(w) for w in WORKS if w["slug"] != HERO))
+    text = inject(text, "ailab", ailab_block())
+    text = inject(text, "feedback", feedback_block("home", "", only={"home", "ai-lab", "portfolio", "studio", "game", "other"}))
+    idx.write_text(text, encoding="utf-8")
+    print(f"built {len(WORKS)} works; SITE_URL={SITE_URL}")
+
+if __name__ == "__main__":
+    main()

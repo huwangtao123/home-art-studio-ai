@@ -1,20 +1,124 @@
 #!/usr/bin/env python3
-"""Fail if site/index.html references a local file that does not exist,
-or if an <img>/<video> source is not under assets/, or uses an absolute path."""
-import re, sys
+"""Fail if any site HTML, CSS (url()) or JS file references a missing local file or an absolute path.
+
+Also checks the share setup: every work in content/works.json has site/work/<slug>/index.html
+and site/og/<slug>.jpg; every page with Open Graph tags points og:image / twitter:image at
+SITE_URL (site.config.json) and at a 1200x630 image that exists under site/; og:url matches
+the page's own path.
+"""
+import json, re, sys
 from pathlib import Path
 
-site = Path(__file__).resolve().parent.parent / "site"
-html = (site / "index.html").read_text(encoding="utf-8")
-refs = re.findall(r'(?:src|href|poster)="([^"]+)"', html)
+root = Path(__file__).resolve().parent.parent
+site = root / "site"
+SITE_URL = json.loads((root / "site.config.json").read_text())["SITE_URL"].rstrip("/")
+pages = sorted({p.resolve() for p in site.rglob("*.html")})
+js_files = sorted(p.resolve() for p in site.rglob("*.js") if "vendor" not in p.parts)
+css_files = sorted(site.rglob("*.css"))
 bad = []
-for r in refs:
-    if r.startswith(("http://", "https://", "#", "mailto:")):
-        continue
+total = 0
+ATTR = re.compile(r'(?:src|href|poster|data-style|data-bg|data-mid|data-front|data-share-img|data-poster|data-src|data-lab-poster)="([^"]+)"')
+SRCSET = re.compile(r'(?:data-)?srcset="([^"]+)"')
+SCRIPT = re.compile(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", re.S)
+JS_PATH = re.compile(r"""['"]((?:\.?\.?/)?[\w./-]+\.(?:webp|jpg|jpeg|png|gif|svg|mp4|webm|css|js|mjs|wasm|json|ico))['"]""")
+META = re.compile(r'<meta (?:property|name)="([^"]+)" content="([^"]*)"')
+
+def check_ref(source, r, base):
+    global total
+    total += 1
+    if r.startswith(("http://", "https://", "#", "mailto:", "data:")):
+        return
     if r.startswith("/"):
-        bad.append(f"absolute path (breaks GitHub Pages): {r}")
-    elif not (site / r).exists():
-        bad.append(f"missing file: {r}")
+        bad.append(f"{source}: absolute path: {r}")
+        return
+    path = r.split("#", 1)[0].split("?", 1)[0]
+    if not path:
+        return
+    target = (base / path).resolve()
+    if not target.exists():
+        bad.append(f"{source}: missing file: {r}")
+
+def img_size(p):
+    try:
+        from PIL import Image
+        with Image.open(p) as im:
+            return im.size
+    except Exception:
+        return None
+
+og_pages = 0
+for page in pages:
+    rel = str(page.relative_to(site))
+    html = page.read_text(encoding="utf-8")
+    for r in ATTR.findall(html):
+        check_ref(rel, r, page.parent)
+    for s in SRCSET.findall(html):
+        for part in s.split(","):
+            check_ref(rel, part.strip().split(" ")[0], page.parent)
+    for block in SCRIPT.findall(html):
+        for r in JS_PATH.findall(block):
+            check_ref(rel, r, page.parent)
+    meta = dict(META.findall(html))
+    if rel.startswith("work/") and "og:image" not in meta:
+        bad.append(f"{rel}: work page has no og:image")
+    if "og:image" in meta:
+        og_pages += 1
+        want_url = SITE_URL + "/" + (rel[:-len("index.html")] if rel.endswith("index.html") else rel)
+        if meta.get("og:url") != want_url:
+            bad.append(f"{rel}: og:url {meta.get('og:url')!r} should be {want_url!r}")
+        for key in ("og:image", "twitter:image"):
+            u = meta.get(key, "")
+            total += 1
+            if not u.startswith(SITE_URL + "/"):
+                bad.append(f"{rel}: {key} must be an absolute URL under SITE_URL: {u!r}")
+                continue
+            f = site / u[len(SITE_URL) + 1:]
+            if not f.exists():
+                bad.append(f"{rel}: {key} file missing: {f.relative_to(site)}")
+            elif img_size(f) != (1200, 630):
+                bad.append(f"{rel}: {key} is {img_size(f)}, expected 1200x630")
+        for key in ("og:title", "og:description", "twitter:card"):
+            if not meta.get(key):
+                bad.append(f"{rel}: missing {key}")
+
+for js in js_files:
+    text = "\n".join(l for l in js.read_text(encoding="utf-8").splitlines() if "check-links:ignore" not in l)
+    # scripts under js/ build URLs relative to the page that loads them (site root)
+    base = site if js.parent == site / "js" else js.parent
+    for r in JS_PATH.findall(text):
+        check_ref(str(js.relative_to(site)), r, base)
+
+CSS_URL = re.compile(r"url\(['\"]?([^'\")]+)['\"]?\)")
+for css in css_files:
+    for r in CSS_URL.findall(css.read_text(encoding="utf-8")):
+        check_ref(str(css.relative_to(site)), r, css.parent)
+
+works = json.loads((root / "content" / "works.json").read_text())["works"]
+for w in works:
+    total += 2
+    if not (site / "work" / w["slug"] / "index.html").exists():
+        bad.append(f"works.json: no page for {w['slug']}")
+    if not (site / "og" / f"{w['slug']}.jpg").exists():
+        bad.append(f"works.json: no share card for {w['slug']}")
+
+lab = json.loads((root / "content" / "ai-lab.json").read_text(encoding="utf-8"))
+remixes = [r for w in lab["works"] for r in w["remixes"]]
+for w in lab["works"]:
+    for f in (f"assets/ai/orig-{w['slug']}-640.jpg", f"assets/ai/orig-{w['slug']}-640.webp", f"assets/ai/orig-{w['slug']}-1024.jpg"):
+        total += 1
+        if not (site / f).exists(): bad.append(f"ai-lab.json: missing {f}")
+    if w["slug"] in {x["slug"] for x in works}:
+        bad.append(f"ai-lab.json: {w['slug']} is also in the portfolio")
+for r in remixes:
+    for f in (f"remix/{r['name']}/index.html", f"og/remix-{r['name']}.jpg", f"assets/ai/{r['name']}.jpg", f"assets/ai/{r['name']}-640.jpg", f"assets/ai/{r['name']}-640.webp"):
+        total += 1
+        if not (site / f).exists(): bad.append(f"ai-lab.json: missing {f}")
+c = lab["character"]; v = lab["clip"]
+for f in (f"assets/ai/{c['name']}.jpg", f"assets/ai/{c['name']}-640.webp", f"assets/ai/{v['file']}", f"assets/ai/{v['poster']}"):
+    total += 1
+    if not (site / f).exists(): bad.append(f"ai-lab.json: missing {f}")
+
 if bad:
     print("\n".join(bad)); sys.exit(1)
-print(f"ok: {len(refs)} references checked")
+print(f"ok: {total} references checked across {len(pages)} page(s) ({og_pages} with share cards, {len(works)} work pages, {len(remixes)} remix pages), "
+      f"{len(css_files)} stylesheet(s) and {len(js_files)} script(s)")

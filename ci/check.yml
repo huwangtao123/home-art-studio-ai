@@ -15,3 +15,13 @@ jobs:
       - uses: actions/checkout@v4
       - name: Local asset links resolve
         run: python3 scripts/check_links.py
+      - name: Generated pages are up to date
+        run: |
+          pip install pillow
+          python3 scripts/build_works.py --pages-only && git diff --exit-code
+      - name: Production URL must not be the preview URL on main
+        if: github.ref == 'refs/heads/main'
+        run: |
+          if grep -q -- '-preview' site.config.json; then
+            echo "SITE_URL still points at the preview Worker; switch it (and NOINDEX) before main"; exit 1
+          fi

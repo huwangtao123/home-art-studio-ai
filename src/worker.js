@@ -1,14 +1,249 @@
-// Serves the static site from ./site (via the ASSETS binding).
-// /api/* is reserved for future routes and returns 404 JSON for now.
+// Serves the static site from ./site (via the ASSETS binding), plus the anonymous feedback API:
+//   POST /api/feedback          store one reaction (+ optional comment) in D1 (binding DB)
+//   GET  /api/feedback/status   { enabled: true } only when the DB binding exists
+//   GET  /api/feedback/summary  totals + recent comments; needs "Authorization: Bearer <FEEDBACK_READ_TOKEN>"
+// Other /api/* paths return 404 JSON. Without a DB binding (production, for now) POST/summary
+// answer 503 and status returns { enabled: false }, so the on-page form stays hidden.
+// Privacy: no names, emails or raw IPs are stored. The client IP is only used as a salted SHA-256
+// (salt = secret FEEDBACK_SALT) for a per-visitor rate limit, kept at most 24 hours, then nulled;
+// emails and phone numbers typed into a comment are replaced with [removed] before storage.
+// A preview-only scheduled cron (and the same cleanup on insert) clears stale ip_hash values
+// and deletes rows older than 180 days. There is also a global cap of 500 new rows per 24 hours.
+// The D1 binding and cron are attached to the preview Worker only for now.
+// Content-Type is also set here by file extension so a mis-typed
+// assets upload cannot serve HTML, CSS, JS, or media as octet-stream.
+const TYPES = {
+  html: "text/html; charset=utf-8",
+  css: "text/css; charset=utf-8",
+  js: "text/javascript; charset=utf-8",
+  mjs: "text/javascript; charset=utf-8",
+  json: "application/json; charset=utf-8",
+  svg: "image/svg+xml",
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  webp: "image/webp",
+  gif: "image/gif",
+  ico: "image/x-icon",
+  mp4: "video/mp4",
+  webm: "video/webm",
+  wasm: "application/wasm",
+  txt: "text/plain; charset=utf-8",
+  map: "application/json"
+};
+
+function typeFor(pathname) {
+  const base = pathname.split("/").pop() || "";
+  if (!base || !base.includes(".")) return "text/html; charset=utf-8";
+  const ext = base.split(".").pop().toLowerCase();
+  return TYPES[ext] || null;
+}
+
+const SECTIONS = ["home", "ai-lab", "portfolio", "studio", "game", "remix", "work", "other"];
+const REACTIONS = ["love", "like", "unsure"];
+const MAX_BODY = 4096, MAX_COMMENT = 500, RATE_MAX = 5, RATE_WINDOW_MIN = 10;
+const GLOBAL_CAP_24H = 500, HASH_TTL_HOURS = 24, ROW_TTL_DAYS = 180;
+
+// Allow-list of page values we will store. Keep in sync with content/works.json and content/ai-lab.json.
+const ALLOWED_PAGES = new Set([
+  "/",
+  "/index.html",
+  "/game/",
+  "/game/index.html",
+  "/work/purple-cat-on-turquoise/",
+  "/work/portrait-with-glasses/",
+  "/work/love-mom-portrait/",
+  "/work/mothers-day-portrait/",
+  "/work/red-sofa/",
+  "/work/mid-autumn-lanterns/",
+  "/work/bow-bedroom/",
+  "/work/living-room/",
+  "/work/night-cafe-study/",
+  "/remix/three-cats-gouache/",
+  "/remix/three-cats-clay/",
+  "/remix/three-cats-riso/",
+  "/remix/calico-clay/",
+  "/remix/calico-watercolor/",
+]);
+
+function normalizePage(page) {
+  page = String(page || "/").split("?")[0].split("#")[0];
+  if (!page.startsWith("/") || page.length > 200 || /[\s<>"']/.test(page)) return null;
+  if (ALLOWED_PAGES.has(page)) return page;
+  if (page.length > 1 && page.endsWith("/") && ALLOWED_PAGES.has(page.slice(0, -1))) return page.slice(0, -1);
+  if (!page.endsWith("/") && ALLOWED_PAGES.has(page + "/")) return page + "/";
+  if (page.endsWith("/index.html")) {
+    const slim = page === "/index.html" ? "/" : page.slice(0, -10);
+    if (ALLOWED_PAGES.has(slim)) return slim;
+  }
+  return null;
+}
+
+function json(data, status = 200, extra = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", ...extra },
+  });
+}
+
+async function sha256hex(text) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function scrub(text) {
+  return text
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
+    .replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, "[removed]")
+    .replace(/(?:\+?\d[\s().-]?){7,}/g, "[removed]")
+    .trim();
+}
+
+function sameOrigin(request, url) {
+  const origin = request.headers.get("origin");
+  return !origin || origin === url.origin;
+}
+
+async function tokenOk(request, env) {
+  const want = env.FEEDBACK_READ_TOKEN || "";
+  const got = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  const [a, b] = await Promise.all([sha256hex(want), sha256hex(got)]);
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return want.length > 0 && diff === 0;
+}
+
+async function cleanup(env) {
+  await env.DB.prepare(
+    "DELETE FROM feedback WHERE created_at <= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', ?1)"
+  ).bind(`-${ROW_TTL_DAYS} days`).run();
+  await env.DB.prepare(
+    "UPDATE feedback SET ip_hash = NULL WHERE ip_hash IS NOT NULL AND created_at <= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', ?1)"
+  ).bind(`-${HASH_TTL_HOURS} hours`).run();
+}
+
+async function postFeedback(request, env, url) {
+  if (!sameOrigin(request, url)) return json({ error: "bad_origin" }, 403);
+  if (!(request.headers.get("content-type") || "").toLowerCase().startsWith("application/json")) return json({ error: "json_only" }, 415);
+  const len = Number(request.headers.get("content-length") || 0);
+  if (len > MAX_BODY) return json({ error: "too_large" }, 413);
+  const raw = await request.text();
+  if (raw.length > MAX_BODY) return json({ error: "too_large" }, 413);
+  let b;
+  try { b = JSON.parse(raw); } catch (e) { return json({ error: "bad_json" }, 400); }
+  if (!b || typeof b !== "object" || Array.isArray(b)) return json({ error: "bad_json" }, 400);
+  // honeypot: real visitors never see or fill hp_note; pretend success, store nothing
+  if (typeof b.hp_note === "string" && b.hp_note.trim() !== "") return json({ ok: true });
+  const reaction = String(b.reaction || "");
+  const section = String(b.section || "");
+  const lang = String(b.lang || "");
+  if (!REACTIONS.includes(reaction)) return json({ error: "bad_reaction" }, 400);
+  if (!SECTIONS.includes(section)) return json({ error: "bad_section" }, 400);
+  if (lang !== "en" && lang !== "zh") return json({ error: "bad_lang" }, 400);
+  const page = normalizePage(b.page || "/");
+  if (!page) return json({ error: "bad_page" }, 400);
+  let comment = b.comment == null ? "" : String(b.comment);
+  if (comment.length > MAX_COMMENT) return json({ error: "comment_too_long", max: MAX_COMMENT }, 400);
+  comment = scrub(comment);
+  await cleanup(env);
+  const dayCount = await env.DB.prepare(
+    "SELECT COUNT(*) AS n FROM feedback WHERE created_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now', ?1)"
+  ).bind("-1 day").first();
+  if (dayCount && dayCount.n >= GLOBAL_CAP_24H) {
+    return json({ error: "over_capacity", retry_after_min: 60 }, 429, { "retry-after": "3600" });
+  }
+  const ip = request.headers.get("cf-connecting-ip") || "unknown";
+  const ipHash = (await sha256hex((env.FEEDBACK_SALT || "") + "|" + ip)).slice(0, 32);
+  const recent = await env.DB.prepare(
+    "SELECT COUNT(*) AS n FROM feedback WHERE ip_hash = ?1 AND created_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now', ?2)"
+  ).bind(ipHash, `-${RATE_WINDOW_MIN} minutes`).first();
+  if (recent && recent.n >= RATE_MAX) return json({ error: "rate_limited", retry_after_min: RATE_WINDOW_MIN }, 429, { "retry-after": String(RATE_WINDOW_MIN * 60) });
+  const row = await env.DB.prepare(
+    "INSERT INTO feedback (page, section, lang, reaction, comment, ip_hash) VALUES (?1, ?2, ?3, ?4, ?5, ?6) RETURNING id"
+  ).bind(page, section, lang, reaction, comment || null, ipHash).first();
+  return json({ ok: true, id: row ? row.id : null }, 201);
+}
+
+async function summary(request, env, url) {
+  if (!(await tokenOk(request, env))) return json({ error: "unauthorized" }, 401, { "www-authenticate": "Bearer" });
+  const days = Math.max(1, Math.min(365, parseInt(url.searchParams.get("days") || "30", 10) || 30));
+  const since = `-${days} days`;
+  const q = (sql) => env.DB.prepare(sql).bind(since).all();
+  const where = "WHERE created_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now', ?1)";
+  const [total, byReaction, bySection, byLang, recent] = await Promise.all([
+    env.DB.prepare(`SELECT COUNT(*) AS n FROM feedback ${where}`).bind(since).first(),
+    q(`SELECT reaction, COUNT(*) AS n FROM feedback ${where} GROUP BY reaction`),
+    q(`SELECT section, COUNT(*) AS n FROM feedback ${where} GROUP BY section ORDER BY n DESC`),
+    q(`SELECT lang, COUNT(*) AS n FROM feedback ${where} GROUP BY lang`),
+    q(`SELECT id, created_at, page, section, lang, reaction, comment FROM feedback ${where} AND comment IS NOT NULL ORDER BY id DESC LIMIT 50`),
+  ]);
+  return json({
+    days, total: total ? total.n : 0,
+    by_reaction: byReaction.results, by_section: bySection.results, by_lang: byLang.results,
+    recent_comments: recent.results,
+  });
+}
+
+async function api(request, env, url) {
+  const p = url.pathname.replace(/\/+$/, "") || "/";
+  if (p === "/api/feedback/status") {
+    if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405, { allow: "GET" });
+    return json({ enabled: !!env.DB });
+  }
+  if (p === "/api/feedback" || p === "/api/feedback/summary") {
+    if (!env.DB) return json({ error: "feedback_not_configured" }, 503);
+    try {
+      if (p === "/api/feedback" && request.method === "POST") return await postFeedback(request, env, url);
+      if (p === "/api/feedback/summary" && request.method === "GET") return await summary(request, env, url);
+    } catch (e) {
+      return json({ error: "server_error" }, 500);
+    }
+    return json({ error: "method_not_allowed" }, 405, { allow: p === "/api/feedback" ? "POST" : "GET" });
+  }
+  return json({ error: "not_found" }, 404);
+}
+
+// Hosts that should permanently land on the production apex. Preview hosts
+// (preview.itsastudio.org and home-art-studio-ai-preview.smartclaw.workers.dev)
+// are not in this list and are unaffected.
+const CANONICAL_HOST = "itsastudio.org";
+const REDIRECT_HOSTS = new Set([
+  "www.itsastudio.org",
+  "home-art-studio-ai.smartclaw.workers.dev"
+]);
+
+function canonicalRedirect(request) {
+  const url = new URL(request.url);
+  const host = (request.headers.get("host") || url.hostname).split(":")[0].toLowerCase();
+  if (!REDIRECT_HOSTS.has(host)) return null;
+  const dest = new URL(url);
+  dest.protocol = "https:";
+  dest.hostname = CANONICAL_HOST;
+  dest.port = "";
+  return new Response(null, { status: 301, headers: { location: dest.toString(), "cache-control": "public, max-age=3600" } });
+}
+
 export default {
   async fetch(request, env) {
+    const redirected = canonicalRedirect(request);
+    if (redirected) return redirected;
     const url = new URL(request.url);
     if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
-      return new Response(JSON.stringify({ error: "not_found" }), {
-        status: 404,
-        headers: { "content-type": "application/json" },
-      });
+      return api(request, env, url);
     }
-    return env.ASSETS.fetch(request);
+    const res = await env.ASSETS.fetch(request);
+    const type = typeFor(url.pathname);
+    if (!type) return res;
+    const headers = new Headers(res.headers);
+    headers.set("Content-Type", type);
+    return new Response(res.body, {
+      status: res.status,
+      statusText: res.statusText,
+      headers,
+    });
+  },
+  async scheduled(event, env) {
+    if (!env.DB) return;
+    await cleanup(env);
   },
 };

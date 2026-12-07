@@ -1,56 +1,72 @@
 # Home Art Studio AI
 
-A demo for an in-person kids' art studio (ages 4–10): **a child's painting becomes a character that comes back every week.**
+A demo for an in-person kids' art studio: **a studio-first homepage with a hands-on AI remix lab right under the hero, a shareable portfolio of student paintings, real classroom photos, and an anonymous feedback widget.** The homepage markets the real studio (It is a studio, Bothell, WA): a framed student work as the hero, then a full-width "AI remix lab" where visitors pick a painting, tap through AI styles with a before/after slider, meet a character drawn from the painting, watch a short clip and share or save their favorite remix. Below it: the portfolio (each painting has its own shareable page and card), classroom photos (frontal faces softly blurred), classes, WeChat contact and feedback. English and Chinese are available from a language toggle.
 
 Built as a demo for a Grok Builders application. It is a concept demo, not a live product, and it claims no usage numbers or results.
 
+The real studio behind the demo is **It is a studio / 一个工作室**, a kids' art studio in Bothell, WA. Facts on the Studio section come from the public repo <https://github.com/huwangtao123/bothellstudio>.
+
 ## What the demo shows
 
-1. **This week's painting**: a class painting (cropped, no name or signature).
-2. **Character sheet**: "Peek", an invented character based on the painting.
-3. **Three styles** for the same painting: gouache picture-book, risograph print, clay stop-motion.
-4. **A short clip** (about 8 s) animated from the gouache version.
-5. **Next week**: a second painting (a bedroom with red bows) in the same three styles, to show the story continuing.
-6. **How it helps the studio**: enrollment promotion, weekly retention, end-of-term re-creation.
-7. **About the studio**: facts taken from the studio's public site repo, <https://github.com/huwangtao123/bothellstudio>.
+1. **Hero**: the studio, a framed student painting, a WeChat CTA, and a link down to the AI lab.
+2. **AI remix lab** (`#ai`, right after the hero): two student paintings that are *not* in the hero or portfolio ("Three cats on pink", "Calico cat on coral"). Pick a painting, pick a style (gouache picture book / clay stop-motion / risograph, or clay relief / watercolor), drag the before/after slider, then share, copy the link or save that remix. Each remix has its own page `/remix/<name>/` and 1200x630 share card `og/remix-<name>.jpg`. Then meet **Hoodie / 兜兜**, a character sheet drawn from the red cat in the green hood, and a 10-second clip (original painting, three AI looks, the character). The find-the-fish game link lives in the lab. Everything is pre-generated; **there are no uploads**, so no photos of children are ever collected.
+3. **Portfolio**: nine redacted student paintings (the hero is not repeated in the grid), each with `/work/<slug>/` and a share card.
+4. **The real studio**: six classroom photos, classes for ages 4-6, 7-10 and 11+, small groups, WeChat QR.
+5. **Feedback**: one-tap reactions (❤️ / 🙂 / 🤔), an optional comment (max 500 characters), which section it is about, the page and the language. No names, emails or other personal data.
+6. **Play**: Find the fish among the lanterns / 灯笼里找小鱼 (`site/game/`).
 
 ## AI labeling and privacy rules
 
-- Every AI image and clip carries the visible line **"AI remix of a student painting"**, burned into the file and repeated in its caption on the page.
-- AI output is never presented as the child's own work. Original paintings sit in their own marked blocks, separate from AI output (`site/assets/originals/` vs `site/assets/ai/`).
-- Paintings are shown with parent consent and cropped so no child's name, signature, or date appears. Only the redacted copies are in this repo; the raw photos are not.
-- No children's faces and no real people in any image or clip.
-- No child's voice is used or cloned. The demo clip has no voice line.
-- The character name "Peek" is invented. It is never a student's name.
-- AI images and the clip were made with Grok Imagine, using the redacted paintings as references.
+- Every AI image and clip carries the visible bilingual line **"AI remix of a student painting / 学生作品的 AI 再创作"**, burned into the file by `scripts/label_ai.py` and repeated on the page (12 px or larger).
+- AI output is never presented as the child's own work. Originals are labeled "Original / 原作" and kept apart from AI output (`site/assets/originals/` vs `site/assets/ai/`).
+- Paintings are shared with parent consent and lightly retouched to remove names, signatures and dates. Pages say "Student work · shared with parent consent / 学生作品 · 经家长同意分享". Only the redacted copies are in this repo.
+- **Faces in the classroom photos**: only FRONTAL faces (both eyes visible, roughly facing the camera) are treated. `scripts/mask_photos.py` applies a soft, feathered local blur over the eyes, nose and mouth, strong enough that those features are not distinguishable, while keeping the photo's skin tone and lighting. There are no drawn features and no flat fills. Profiles, side views, three-quarter-away and turned-away faces, back views, hair, and the adult partial profile are left untouched. This runs locally (OpenCV + Pillow); no photo is sent to any AI or outside service. Per-face `mode` (`soft_blur` or `none`), boxes and cores are in `content/face-boxes.json`. Photos that show a house exterior, deck, kitchen or other residential details are not used.
+- Raw photos are never committed. They live outside the repo (default `/workspace/fm-20261204-04-art-demo/raw/`, override with `RAW_DIR`). `scripts/mask_photos.py` regenerates `site/assets/studio/` and the v9 review copies (`preview/v9-faces-<slug>-after.jpg`, `-before.jpg` which is the v8 cartoon version and never a raw face, `v9-faces-zoom-<slug>.jpg`, `v9-faces-contact-sheet.jpg`).
+- AI stills were made with Grok Imagine from the redacted paintings only (never from photos). The clip is assembled locally from those stills by `scripts/label_ai.py` (ffmpeg). No child's voice is used.
+- The character name "Hoodie / 兜兜" is invented. It is never a student's name, and it is not an existing character.
+
+## Build
+
+- `content/works.json`: portfolio works and the hero. `content/ai-lab.json`: the AI lab paintings, remixes, character and clip.
+- `scripts/label_ai.py`: burns the AI label into the Grok Imagine stills (kept outside the repo in `AI_SRC`) and builds the clip.
+- `scripts/build_works.py`: responsive images, share cards, `/work/<slug>/` and `/remix/<name>/` pages, and the `<!-- gen:... -->` blocks in `site/index.html` (og, hero, works, studio-photos, ailab, feedback). `--pages-only` rebuilds only the HTML; CI runs it and fails on any diff.
+- `site.config.json`: `SITE_URL` (absolute base for og/canonical) and `NOINDEX`. This branch is set to `https://itsastudio.org` with `NOINDEX` false, ready for merge after review. The Worker also 301s `www.itsastudio.org` and `home-art-studio-ai.smartclaw.workers.dev` to `https://itsastudio.org` (same path and query). Preview hosts (`preview.itsastudio.org` and `home-art-studio-ai-preview.smartclaw.workers.dev`) are not redirected. Do not deploy this production-URL build to the preview Worker.
+- `site/js/ailab.js`: the lab. Its images and clip load only when the block nears the viewport, so the first load on a phone stays under about 300 KB.
+- `site/js/share.js`: Web Share on touch devices (with the image file where supported), copy-link elsewhere. Share URLs are built at runtime from `location.origin` + `data-share-path`.
+- `site/js/feedback.js`: the feedback widget.
+
+## Feedback API (preview only for now)
+
+`src/worker.js` runs first and serves:
+
+- `GET /api/feedback/status`: `{ enabled: true }` only when the D1 binding `DB` exists. The on-page form stays hidden until this returns enabled, so a production deploy without D1 does not show a broken form.
+- `POST /api/feedback`: JSON `{reaction: love|like|unsure, section, page, lang: en|zh, comment?, hp_note}` (`hp_note` is a hidden honeypot; if filled, the request is accepted and dropped). `page` must be one of the known site routes. Same-origin only, body at most 4 KB, comment at most 500 characters, emails and phone numbers in comments replaced with `[removed]`. Per-visitor rate limit: 5 per 10 minutes, keyed by a salted SHA-256 of the IP (secret `FEEDBACK_SALT`); the raw IP is never stored and that anonymous code is cleared after 24 hours. Global cap: 500 new rows in any 24 hours. Rows older than 180 days are deleted.
+- `GET /api/feedback/summary?days=30`: totals by reaction, section and language plus the 50 latest comments. Needs `Authorization: Bearer <FEEDBACK_READ_TOKEN>` (compared via SHA-256 digests).
+- Storage: a D1 database bound as `DB` (schema in `migrations/`). It is bound to the preview Worker only for now; without the binding, POST/summary answer 503. A preview-only cron (15 * * * *) also clears stale `ip_hash` values and old rows. Do not add the D1 binding or the cron to production until the captain says so. See the comments in `wrangler.jsonc`.
 
 ## Run locally
 
-No build step. Open `site/index.html`, or:
-
 ```bash
 python3 -m http.server --directory site 8000
-# http://localhost:8000
+# http://localhost:8000  (the feedback API needs the Worker: npx wrangler dev)
 ```
-
-All paths are relative, so the site works from any URL path.
 
 ## Checks and deploy
 
-Hosted on **Cloudflare Workers with static assets**: `wrangler.jsonc` serves `./site`, and `src/worker.js` handles requests first (`/api/*` returns 404 JSON for now, reserved for future routes) and passes everything else to the static assets.
+Hosted on **Cloudflare Workers with static assets** (`wrangler.jsonc` serves `./site`).
 
-- `ci/check.yml` (to be moved to `.github/workflows/check.yml`) runs `scripts/check_links.py`, which fails if `site/index.html` references a missing local file or uses an absolute path.
-- `ci/deploy.yml` (to be moved to `.github/workflows/deploy.yml`) runs `wrangler deploy` on push to `main`. It needs two repository secrets: `CLOUDFLARE_API_TOKEN` (Workers Scripts: Edit) and `CLOUDFLARE_ACCOUNT_ID`.
-- The workflow files sit in `ci/` for now because the token used for the first push could not create workflows. Move them into `.github/workflows/` to turn them on.
-- Manual deploy: `npx wrangler deploy` (after `npx wrangler login`).
-- Local preview with the worker: `npx wrangler dev`.
+- `ci/check.yml` (to be moved to `.github/workflows/`) runs `scripts/check_links.py` (missing files, absolute paths, share cards, og URLs, every AI lab file and remix page, and that AI lab paintings are not also in the portfolio) and the `--pages-only` diff. On `main` it fails if `SITE_URL` still contains `-preview`.
+- `ci/deploy.yml` runs `wrangler deploy` on push to `main` (needs `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`). The workflow files sit in `ci/` because the push token cannot create workflows.
 
 ## Layout
 
 ```
-site/            static site (index.html, style.css, assets/)
-src/worker.js    Worker entry (static assets + /api placeholder)
-wrangler.jsonc   Cloudflare config
-scripts/         link check
-ci/              GitHub Actions workflows (check, deploy), not yet active
+site/                   static site (index.html, style.css, assets/, game/, js/, work/, remix/, og/)
+site/assets/originals/  redacted student paintings
+site/assets/ai/         labeled AI stills, AI lab originals, character sheet, clip
+src/worker.js           Worker entry: static assets + feedback API; sets Content-Type by extension
+migrations/             D1 schema for feedback
+scripts/                build_works.py, label_ai.py, mask_photos.py, check_links.py
+content/                works.json, ai-lab.json, studio-photos.json, face-boxes.json (no raw photos)
+ci/                     GitHub Actions workflows (check, deploy), not yet active
 ```

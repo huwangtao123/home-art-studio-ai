@@ -2,103 +2,297 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Home Art Studio AI — a demo for a kids' art studio</title>
-  <meta name="description" content="Demo: a child's painting becomes a character that comes back every week. Every AI image and clip is labeled as an AI remix of a student painting.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>It is a studio / 一个工作室 · Kids' art classes in Bothell, WA</title>
+  <meta name="description" content="It is a studio: kids' art classes in Bothell, WA for ages 4-6, 7-10 and 11+, in small groups. See the student portfolio. AI extras are labeled as AI remixes of student paintings.">
+  <!-- gen:og -->
+<link rel="canonical" href="https://itsastudio.org/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="It is a studio · Bothell">
+<meta property="og:title" content="It is a studio / 一个工作室 · Kids&#x27; art classes in Bothell, WA">
+<meta property="og:description" content="Kids&#x27; art classes in Bothell, WA: ages 4-6, 7-10 and 11+, in small groups. See the student portfolio and ask about classes on WeChat.">
+<meta property="og:url" content="https://itsastudio.org/">
+<meta property="og:image" content="https://itsastudio.org/og/home.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="It is a studio · Bothell, with three framed student paintings">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="It is a studio / 一个工作室 · Kids&#x27; art classes in Bothell, WA">
+<meta name="twitter:description" content="Kids&#x27; art classes in Bothell, WA: ages 4-6, 7-10 and 11+, in small groups. See the student portfolio and ask about classes on WeChat.">
+<meta name="twitter:image" content="https://itsastudio.org/og/home.jpg">
+<meta name="twitter:image:alt" content="It is a studio · Bothell, with three framed student paintings">
+<!-- /gen:og -->
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon.png" type="image/png" sizes="32x32">
   <link rel="stylesheet" href="style.css">
+  <script>
+    (function () {
+      var l;
+      try {
+        var q = new URLSearchParams(location.search).get("lang");
+        if (q === "zh" || q === "en") l = q;
+      } catch (e) {}
+      if (!l) {
+        try { l = localStorage.getItem("has-demo-lang"); } catch (e2) {}
+      }
+      if (l !== "zh" && l !== "en") l = ((navigator.language || "").toLowerCase().indexOf("zh") === 0) ? "zh" : "en";
+      document.documentElement.lang = l === "zh" ? "zh-Hans" : "en";
+      document.documentElement.setAttribute("data-lang", l);
+    })();
+  </script>
 </head>
 <body>
-  <header class="hero">
-    <p class="eyebrow">Home Art Studio AI · demo</p>
-    <h1>Your child's painting becomes a character that comes back every week.</h1>
-    <p class="lede">A small demo for an in-person kids' art studio (ages 4–10): one class painting turns into a character sheet, three art styles, and a short clip. Next week the story continues in a new painting.</p>
-    <p class="rule"><strong>Always labeled:</strong> every AI image and clip here says <em>“AI remix of a student painting.”</em> The child's painting stays the child's. The AI remix is never presented as their own work.</p>
-    <nav class="jump" aria-label="Sections">
-      <a href="#original">1 Painting</a><a href="#sheet">2 Character</a><a href="#styles">3 Styles</a><a href="#clip">4 Clip</a><a href="#next-week">5 Next week</a><a href="#studio-value">6 For the studio</a><a href="#about">About</a>
+  <a class="skip" href="#portfolio"><span data-en="Skip to the portfolio" data-zh="跳到作品集">Skip to the portfolio</span></a>
+
+  <header class="mast">
+    <a class="wordmark" href="#top">It is a studio <span>Bothell</span></a>
+    <nav aria-label="Sections">
+      <a href="#ai"><span data-en="Try AI" data-zh="AI 体验">Try AI</span></a>
+      <a href="#portfolio"><span data-en="Portfolio" data-zh="作品集">Portfolio</span></a>
+      <a href="#classes"><span data-en="Classes" data-zh="课程">Classes</span></a>
+      <a href="#contact"><span data-en="Contact" data-zh="联系">Contact</span></a>
     </nav>
+    <button type="button" class="lang-toggle" id="lang-toggle" data-i18n="langBtn" data-i18n-aria="langBtnAria" aria-label="Switch to Chinese">中文</button>
   </header>
 
-  <main>
-    <section id="original">
-      <h2><span class="num">1</span> This week's painting</h2>
-      <p>Class painting of a white cat peeking out of colorful dots.</p>
-      <figure class="orig">
-        <img src="assets/originals/painting-1-white-cat-redacted.jpg" alt="A child's painting: a white cat face with teal eyes, a pink nose and long whiskers, peeking out of many colorful painted dots" width="996" height="1161">
-        <figcaption><span class="tag tag-orig">Original</span> Student painting, shared with parent consent. Cropped so no name or signature is shown.</figcaption>
-      </figure>
+  <main id="top">
+    <section class="mhero" data-chapter-key="chapterStudio">
+      <div class="mhero-copy">
+        <p class="kicker hero-studio"><span data-en="It is a studio · Bothell" data-zh="一个工作室 · Bothell">It is a studio · Bothell</span></p>
+        <h1 class="mhero-h1"><span data-en="Kids' art classes in Bothell, in small groups." data-zh="Bothell 儿童艺术课，小班教学。">Kids' art classes in Bothell, in small groups.</span></h1>
+        <p class="mhero-pitch"><span data-en="It is a studio teaches drawing, painting and mixed media to kids in small groups: ages 4-6, 7-10 and 11+." data-zh="一个工作室以小班形式教孩子绘画、色彩与综合材料：4-6 岁、7-10 岁、11 岁以上。">It is a studio teaches drawing, painting and mixed media to kids in small groups: ages 4-6, 7-10 and 11+.</span></p>
+        <p class="hero-cta">
+          <a class="btn-solid" href="#contact"><span data-en="Ask about classes on WeChat" data-zh="微信咨询课程">Ask about classes on WeChat</span></a>
+          <a class="btn-text" href="#portfolio"><span data-en="See the portfolio" data-zh="看学生作品集">See the portfolio</span></a>
+        </p>
+        <p class="hero-ai"><a class="hero-ai-link" href="#ai"><span class="tag tag-ai" aria-hidden="true">AI</span><span data-en="New: try an AI remix of a student painting" data-zh="新玩法：试试学生作品的 AI 再创作">New: try an AI remix of a student painting</span> <span aria-hidden="true">↓</span></a></p>
+      </div>
+      <!-- gen:hero -->
+<figure class="mhero-art">
+          <div class="frame"><picture><source type="image/webp" srcset="assets/works/purple-cat-on-turquoise-400.webp 400w, assets/works/purple-cat-on-turquoise-640.webp 640w, assets/works/purple-cat-on-turquoise-748.webp 748w" sizes="(min-width: 900px) 44vw, 86vw"><img class="" src="assets/works/purple-cat-on-turquoise-400.jpg" srcset="assets/works/purple-cat-on-turquoise-400.jpg 400w, assets/works/purple-cat-on-turquoise-640.jpg 640w, assets/works/purple-cat-on-turquoise-748.jpg 748w" sizes="(min-width: 900px) 44vw, 86vw" width="748" height="1005" fetchpriority="high" decoding="async" alt="A child&#x27;s painting of a spotted purple cat on a turquoise wall with an orange vase of flowers, a small framed red house, and a yellow border of pink hearts" data-alt-en="A child&#x27;s painting of a spotted purple cat on a turquoise wall with an orange vase of flowers, a small framed red house, and a yellow border of pink hearts" data-alt-zh="孩子画的青绿色墙前的紫色斑点猫，旁边有橙色花瓶和红房子小画，外框是黄底粉色爱心"></picture></div>
+          <figcaption><span class="credit-line" data-en="Student work · shared with parent consent" data-zh="学生作品 · 经家长同意分享">Student work · shared with parent consent</span> · <a href="work/purple-cat-on-turquoise/"><span data-en="Purple cat on turquoise" data-zh="青绿墙上的紫色小猫">Purple cat on turquoise</span></a></figcaption>
+        </figure>
+<!-- /gen:hero -->
     </section>
 
-    <section id="sheet">
-      <h2><span class="num">2</span> Meet Peek, the character sheet</h2>
-      <p>“Peek” is an invented character name, based on the cat in the painting. Front, side, back, and a row of expressions, so the character can come back next week.</p>
-      <figure>
-        <img src="assets/ai/peek-character-sheet.jpg" alt="AI character sheet of a simple white cat called Peek: turnaround views, five expressions, and color swatches" width="1152" height="864">
-        <figcaption><span class="tag tag-ai">AI</span> AI remix of a student painting. Character sheet, AI generated.</figcaption>
-      </figure>
+    <!-- gen:ailab -->
+<section id="ai" class="ailab" data-chapter-key="chapterWeek1" aria-labelledby="ailab-title">
+      <div class="ailab-in">
+        <header class="ailab-head">
+          <p class="kicker ailab-kicker"><span class="tag tag-ai">AI</span> <span data-en="AI extension · try it yourself" data-zh="AI 延展 · 亲手试试">AI extension · try it yourself</span></p>
+          <h2 id="ailab-title" class="ailab-title"><span data-en="Turn a student painting into something new." data-zh="把一幅学生作品，变成新的作品。">Turn a student painting into something new.</span></h2>
+          <p class="ailab-intro"><span data-en="Pick a painting, tap a style, drag to compare, then meet the character and share your favorite. Every remix was made in advance with AI from a student painting and is clearly labeled. Nothing is uploaded." data-zh="选一幅画，点一个风格，拖动对比，再认识画里长出来的小角色，把喜欢的分享出去。每张再创作都是事先用 AI 根据学生作品做好的，并清楚标注。不需要上传任何东西。">Pick a painting, tap a style, drag to compare, then meet the character and share your favorite. Every remix was made in advance with AI from a student painting and is clearly labeled. Nothing is uploaded.</span></p>
+        </header>
+        <div class="lab" data-ailab>
+          <script type="application/json" class="lab-data">{"works": [{"slug": "three-cats-on-pink", "en": "Three cats on pink", "zh": "粉色背景里的三只猫", "w": 875, "h": 658, "altEn": "A child's painting of three cats - yellow, red and brown - with a purple vase, a shooting star and a tray of cookies on a pink background", "altZh": "孩子画的黄、红、棕三只猫，配紫色花瓶、流星和一盘饼干，背景是粉色", "remixes": [{"name": "three-cats-gouache", "en": "Gouache picture book", "zh": "水粉绘本", "altEn": "AI remix: the three cats painting redone as a soft gouache picture-book page", "altZh": "AI 再创作：三只猫画成柔和的水粉绘本", "w": 1152, "h": 864}, {"name": "three-cats-clay", "en": "Clay stop-motion", "zh": "黏土定格", "altEn": "AI remix: the three cats painting rebuilt as a clay stop-motion set", "altZh": "AI 再创作：三只猫做成黏土定格动画场景", "w": 1152, "h": 864}, {"name": "three-cats-riso", "en": "Risograph print", "zh": "孔版印刷", "altEn": "AI remix: the three cats painting reprinted as a pink and teal risograph", "altZh": "AI 再创作：三只猫变成粉色和青色的孔版印刷", "w": 1152, "h": 864}]}, {"slug": "calico-cat-on-coral", "en": "Calico cat on coral", "zh": "珊瑚红里的三花猫", "w": 597, "h": 807, "altEn": "A child's painting of a white and orange calico cat with blue eyes next to a pale blue vase of purple flowers on a coral background", "altZh": "孩子画的蓝眼睛三花猫，旁边是浅蓝花瓶和紫色花朵，背景是珊瑚红", "remixes": [{"name": "calico-clay", "en": "Clay relief", "zh": "黏土浮雕", "altEn": "AI remix: the calico cat painting rebuilt as a clay relief", "altZh": "AI 再创作：三花猫做成黏土浮雕", "w": 864, "h": 1152}, {"name": "calico-watercolor", "en": "Watercolor", "zh": "水彩", "altEn": "AI remix: the calico cat painting redone in loose watercolor", "altZh": "AI 再创作：三花猫画成轻松的水彩", "w": 864, "h": 1152}]}]}</script>
+          <div class="lab-controls">
+            <div class="lab-step"><p class="lab-step-t"><span class="lab-n">1</span><span data-en="Pick a painting" data-zh="选一幅画">Pick a painting</span></p>
+              <div class="lab-picks" role="group" data-aria-en="Student painting" data-aria-zh="学生作品" aria-label="Student painting"><button type="button" class="lab-pick is-on" data-work="0" aria-pressed="true"><img data-src="assets/ai/orig-three-cats-on-pink-640.webp" width="875" height="658" alt="" decoding="async"><span class="lab-pick-name" data-en="Three cats on pink" data-zh="粉色背景里的三只猫">Three cats on pink</span></button><button type="button" class="lab-pick" data-work="1" aria-pressed="false"><img data-src="assets/ai/orig-calico-cat-on-coral-640.webp" width="597" height="807" alt="" decoding="async"><span class="lab-pick-name" data-en="Calico cat on coral" data-zh="珊瑚红里的三花猫">Calico cat on coral</span></button></div></div>
+            <div class="lab-step"><p class="lab-step-t"><span class="lab-n">2</span><span data-en="Pick a style" data-zh="选一个风格">Pick a style</span></p>
+              <div class="lab-styles" role="group" data-aria-en="AI style" data-aria-zh="AI 风格" aria-label="AI style"><button type="button" class="lab-style is-on" data-idx="0" aria-pressed="true"><span data-en="Gouache picture book" data-zh="水粉绘本">Gouache picture book</span></button><button type="button" class="lab-style" data-idx="1" aria-pressed="false"><span data-en="Clay stop-motion" data-zh="黏土定格">Clay stop-motion</span></button><button type="button" class="lab-style" data-idx="2" aria-pressed="false"><span data-en="Risograph print" data-zh="孔版印刷">Risograph print</span></button></div></div>
+          </div>
+          <div class="lab-stage">
+            <div class="compare lab-compare" data-compare style="--ar:1152/864">
+              <img class="compare-ai" data-src="assets/ai/three-cats-gouache-640.jpg" data-srcset="assets/ai/three-cats-gouache-640.jpg 640w, assets/ai/three-cats-gouache.jpg 1152w" sizes="(min-width: 900px) 600px, 92vw" width="1152" height="864" alt="AI remix: the three cats painting redone as a soft gouache picture-book page" draggable="false">
+              <div class="compare-orig-wrap">
+                <img class="compare-orig" data-src="assets/ai/orig-three-cats-on-pink-640.jpg" data-srcset="assets/ai/orig-three-cats-on-pink-640.jpg 640w, assets/ai/orig-three-cats-on-pink-1024.jpg 1024w" sizes="(min-width: 900px) 600px, 92vw" width="875" height="658" alt="A child&#x27;s painting of three cats - yellow, red and brown - with a purple vase, a shooting star and a tray of cookies on a pink background" draggable="false">
+              </div>
+              <div class="compare-handle" aria-hidden="true"></div>
+              <input class="compare-range" type="range" min="0" max="100" value="50" data-aria-en="Drag to compare the original painting with the AI remix" data-aria-zh="拖动对比原作和 AI 再创作" aria-label="Drag to compare the original painting with the AI remix">
+              <span class="compare-tag left"><span class="tag tag-orig"><span data-en="Original" data-zh="原作">Original</span></span></span>
+              <span class="compare-tag right"><span class="tag tag-ai"><span data-en="AI remix" data-zh="AI 再创作">AI remix</span></span></span>
+              <p class="lab-compare-label"><span class="tag tag-ai">AI</span> AI remix of a student painting / 学生作品的 AI 再创作</p>
+            </div>
+            <p class="lab-label"><span class="tag tag-ai">AI</span> AI remix of a student painting / 学生作品的 AI 再创作 · <span class="lab-now" data-en="Gouache picture book" data-zh="水粉绘本">Gouache picture book</span></p>
+            <p class="lab-hint"><span data-en="Drag the handle: left is the original painting, right is the AI remix." data-zh="拖动中间的圆点：左边是原作，右边是 AI 再创作。">Drag the handle: left is the original painting, right is the AI remix.</span></p>
+            <div class="lab-share"><p class="lab-step-t"><span class="lab-n">3</span><span data-en="Share or save this remix" data-zh="分享或保存这张">Share or save this remix</span></p>
+              <div class="share" data-share-path="/remix/three-cats-gouache/" data-share-title="Gouache picture book · AI remix of a student painting · It is a studio" data-share-title-zh="水粉绘本 · 学生作品的 AI 再创作 · 一个工作室" data-share-text="AI remix of a student painting from It is a studio, Bothell" data-share-text-zh="一个工作室（Bothell）学生作品的 AI 再创作" data-share-img="assets/ai/three-cats-gouache.jpg" data-share-file="three-cats-gouache-ai-remix.jpg"><button type="button" class="share-btn" data-share><span data-en="Share this remix" data-zh="分享这张">Share this remix</span></button><button type="button" class="share-btn ghost" data-copy><span data-en="Copy link" data-zh="复制链接">Copy link</span></button><a class="share-btn ghost" data-save href="assets/ai/three-cats-gouache.jpg" download="three-cats-gouache-ai-remix.jpg"><span data-en="Save image" data-zh="保存图片">Save image</span></a><span class="share-toast" role="status" aria-live="polite"></span></div></div>
+          </div>
+          <div class="lab-more">
+            <figure class="lab-card">
+              <img data-src="assets/ai/hood-cat-sheet-640.webp" data-srcset="assets/ai/hood-cat-sheet-640.webp 640w, assets/ai/hood-cat-sheet.jpg 1280w" sizes="(min-width: 900px) 460px, 92vw" width="1280" height="720" alt="AI character sheet: a red cat in a green hood shown sitting, side-on, waving and asleep, with a strawberry and a shooting star" data-alt-en="AI character sheet: a red cat in a green hood shown sitting, side-on, waving and asleep, with a strawberry and a shooting star" data-alt-zh="AI 角色设定图：戴绿色头巾的红猫，坐着、侧面、挥手和睡觉四个姿势，旁边有草莓和流星" decoding="async">
+              <figcaption><p class="lab-step-t"><span class="lab-n">4</span><span data-en="Meet Hoodie / 兜兜" data-zh="认识兜兜 / Hoodie">Meet Hoodie / 兜兜</span></p>
+                <p class="lab-cap"><span data-en="An invented character drawn from the red cat in the green hood. Not a student&#x27;s name, and not a character that already exists." data-zh="根据画里戴绿色头巾的红猫设计的新角色。不是学生的名字，也不是已有的角色。">An invented character drawn from the red cat in the green hood. Not a student&#x27;s name, and not a character that already exists.</span></p>
+                <p class="lab-ai-line"><span class="tag tag-ai">AI</span> AI remix of a student painting / 学生作品的 AI 再创作</p></figcaption>
+            </figure>
+            <figure class="lab-card">
+              <video class="lab-video" muted playsinline loop preload="none" controls data-lab-poster="assets/ai/hood-cat-clip-poster.jpg" width="1280" height="720">
+                <source data-src="assets/ai/hood-cat-clip.mp4" type="video/mp4">
+              </video>
+              <figcaption><p class="lab-step-t"><span class="lab-n">5</span><span data-en="A 10-second clip to send to family" data-zh="一段 10 秒小片，发给家人">A 10-second clip to send to family</span></p>
+                <p class="lab-cap"><span data-en="From the original painting to three AI looks and the new character. Labeled as an AI remix of a student painting." data-zh="从原作到三种 AI 风格，再到新角色。已标明这是学生作品的 AI 再创作。">From the original painting to three AI looks and the new character. Labeled as an AI remix of a student painting.</span></p>
+                <p class="lab-ai-line"><span class="tag tag-ai">AI</span> AI remix of a student painting / 学生作品的 AI 再创作</p></figcaption>
+            </figure>
+          </div>
+          <div class="lab-play"><a class="btn-solid" href="game/"><span data-en="Play the find-the-fish game" data-zh="玩「找小鱼」小游戏">Play the find-the-fish game</span></a>
+            <p class="lab-cap"><span data-en="A tap game for kids, with a fish from a student painting." data-zh="给孩子的点点小游戏，小鱼来自学生作品。">A tap game for kids, with a fish from a student painting.</span></p></div>
+          <p class="lab-links"><span data-en="All remix pages:" data-zh="全部再创作页面：">All remix pages:</span> <a href="remix/three-cats-gouache/"><span data-en="Gouache picture book" data-zh="水粉绘本">Gouache picture book</span></a> · <a href="remix/three-cats-clay/"><span data-en="Clay stop-motion" data-zh="黏土定格">Clay stop-motion</span></a> · <a href="remix/three-cats-riso/"><span data-en="Risograph print" data-zh="孔版印刷">Risograph print</span></a> · <a href="remix/calico-clay/"><span data-en="Clay relief" data-zh="黏土浮雕">Clay relief</span></a> · <a href="remix/calico-watercolor/"><span data-en="Watercolor" data-zh="水彩">Watercolor</span></a></p>
+        </div>
+      </div>
     </section>
+<!-- /gen:ailab -->
 
-    <section id="styles">
-      <h2><span class="num">3</span> Pick a style</h2>
-      <p>The child (or parent) picks one of three looks. The same painting, three ways.</p>
-      <div class="grid3">
-        <figure><img src="assets/ai/cat-gouache.jpg" alt="AI gouache picture-book version of the white cat in colorful dots" loading="lazy" width="864" height="1152"><figcaption><span class="tag tag-ai">AI</span> Gouache picture-book. AI remix of a student painting.</figcaption></figure>
-        <figure><img src="assets/ai/cat-riso.jpg" alt="AI risograph print version of the white cat in pink and teal dots" loading="lazy" width="864" height="1152"><figcaption><span class="tag tag-ai">AI</span> Risograph print. AI remix of a student painting.</figcaption></figure>
-        <figure><img src="assets/ai/cat-clay.jpg" alt="AI clay stop-motion version of the white cat among clay dots" loading="lazy" width="864" height="1152"><figcaption><span class="tag tag-ai">AI</span> Clay stop-motion. AI remix of a student painting.</figcaption></figure>
+    <section id="portfolio" class="chapter" data-chapter-key="chapterGallery">
+      <header class="sec-head">
+        <p class="kicker"><span data-en="Student portfolio" data-zh="学生作品集">Student portfolio</span></p>
+        <h2><span data-en="Made in class, shared with pride." data-zh="课堂上完成的作品。">Made in class, shared with pride.</span></h2>
+        <p><span data-en="Every piece is a student's own work, shared with parent consent and lightly retouched to remove names and signatures. Tap Share to send one to family and friends." data-zh="每一幅都是学生本人的作品，经家长同意分享，已做轻度修饰，去除姓名和签名。点「分享」就能发给家人朋友。">Every piece is a student's own work, shared with parent consent and lightly retouched to remove names and signatures. Tap Share to send one to family and friends.</span></p>
+      </header>
+      <div class="works">
+        <!-- gen:works -->
+<figure class="work-tile">
+          <a class="tile-link" href="work/portrait-with-glasses/"><picture><source type="image/webp" srcset="assets/works/portrait-with-glasses-400.webp 400w, assets/works/portrait-with-glasses-640.webp 640w, assets/works/portrait-with-glasses-765.webp 765w" sizes="(min-width: 900px) 30vw, (min-width: 600px) 45vw, 46vw"><img class="" src="assets/works/portrait-with-glasses-400.jpg" srcset="assets/works/portrait-with-glasses-400.jpg 400w, assets/works/portrait-with-glasses-640.jpg 640w, assets/works/portrait-with-glasses-765.jpg 765w" sizes="(min-width: 900px) 30vw, (min-width: 600px) 45vw, 46vw" width="765" height="1013" loading="lazy" decoding="async" alt="A child&#x27;s portrait painting of a person with round glasses, an ice cream hairclip, a rainbow collar, and a cat on a bright blue background" data-alt-en="A child&#x27;s portrait painting of a person with round glasses, an ice cream hairclip, a rainbow collar, and a cat on a bright blue background" data-alt-zh="孩子画的戴圆眼镜的人物肖像：冰淇淋发夹、彩虹领子，蓝色背景里还有一只小猫"></picture></a>
+          <figcaption>
+            <a class="tile-title" href="work/portrait-with-glasses/"><span data-en="Portrait with glasses" data-zh="戴眼镜的肖像">Portrait with glasses</span></a>
+            <span class="tile-credit"><span class="credit-line" data-en="Student work · shared with parent consent" data-zh="学生作品 · 经家长同意分享">Student work · shared with parent consent</span></span>
+            <div class="share" data-share-path="/work/portrait-with-glasses/" data-share-title="Portrait with glasses · It is a studio" data-share-title-zh="戴眼镜的肖像 · 一个工作室" data-share-img="assets/works/portrait-with-glasses-765.jpg" data-share-file="portrait-with-glasses.jpg"><button type="button" class="share-btn" data-share><span data-en="Share" data-zh="分享">Share</span></button><button type="button" class="share-btn ghost" data-copy><span data-en="Copy link" data-zh="复制链接">Copy link</span></button><a class="share-btn ghost" href="assets/works/portrait-with-glasses-765.jpg" download="portrait-with-glasses-it-is-a-studio.jpg"><span data-en="Save image" data-zh="保存图片">Save image</span></a><span class="share-toast" role="status" aria-live="polite"></span></div>
+          </figcaption>
+        </figure>
+<figure class="work-tile">
+          <a class="tile-link" href="work/love-mom-portrait/"><picture><source type="image/webp" srcset="assets/works/love-mom-portrait-400.webp 400w, assets/works/love-mom-portrait-640.webp 640w, assets/works/love-mom-portrait-756.webp 756w" sizes="(min-width: 900px) 30vw, (min-width: 600px) 45vw, 46vw"><img class="" src="assets/works/love-mom-portrait-400.jpg" srcset="assets/works/love-mom-portrait-400.jpg 400w, assets/works/love-mom-portrait-640.jpg 640w, assets/works/love-mom-portrait-756.jpg 756w" sizes="(min-width: 900px) 30vw, (min-width: 600px) 45vw, 46vw" width="756" height="1002" loading="lazy" decoding="async" alt="A child&#x27;s portrait of mom with a purple sunflower sweater, a blue bow, butterflies and flowers on a bright blue background, with the words Love mom" data-alt-en="A child&#x27;s portrait of mom with a purple sunflower sweater, a blue bow, butterflies and flowers on a bright blue background, with the words Love mom" data-alt-zh="孩子画的妈妈肖像：向日葵毛衣、蓝色蝴蝶结、蝴蝶和花，写着 Love mom"></picture></a>
+          <figcaption>
+            <a class="tile-title" href="work/love-mom-portrait/"><span data-en="Love mom" data-zh="爱妈妈">Love mom</span></a>
+            <span class="tile-credit"><span class="credit-line" data-en="Student work · shared with parent consent" data-zh="学生作品 · 经家长同意分享">Student work · shared with parent consent</span></span>
+            <div class="share" data-share-path="/work/love-mom-portrait/" data-share-title="Love mom · It is a studio" data-share-title-zh="爱妈妈 · 一个工作室" data-share-img="assets/works/love-mom-portrait-756.jpg" data-share-file="love-mom-portrait.jpg"><button type="button" class="share-btn" data-share><span data-en="Share" data-zh="分享">Share</span></button><button type="button" class="share-btn ghost" data-copy><span data-en="Copy link" data-zh="复制链接">Copy link</span></button><a class="share-btn ghost" href="assets/works/love-mom-portrait-756.jpg" download="love-mom-portrait-it-is-a-studio.jpg"><span data-en="Save image" data-zh="保存图片">Save image</span></a><span class="share-toast" role="status" aria-live="polite"></span></div>
+          </figcaption>
+        </figure>
+<figure class="work-tile">
+          <a class="tile-link" href="work/mothers-day-portrait/"><picture><source type="image/webp" srcset="assets/works/mothers-day-portrait-400.webp 400w, assets/works/mothers-day-portrait-640.webp 640w, assets/works/mothers-day-portrait-800.webp 800w, assets/works/mothers-day-portrait-828.webp 828w" sizes="(min-width: 900px) 30vw, (min-width: 600px) 45vw, 46vw"><img class="" src="assets/works/mothers-day-portrait-400.jpg" srcset="assets/works/mothers-day-portrait-400.jpg 400w, assets/works/mothers-day-portrait-640.jpg 640w, assets/works/mothers-day-portrait-800.jpg 800w, assets/works/mothers-day-portrait-828.jpg 828w" sizes="(min-width: 900px) 30vw, (min-width: 600px) 45vw, 46vw" width="828" height="1068" loading="lazy" decoding="async" alt="A child&#x27;s Mother&#x27;s Day portrait of a woman with orange glasses, a blue hat, a sweater with pink hearts and a pink butterfly on a bright blue background" data-alt-en="A child&#x27;s Mother&#x27;s Day portrait of a woman with orange glasses, a blue hat, a sweater with pink hearts and a pink butterfly on a bright blue background" data-alt-zh="孩子画的母亲节肖像：橙色眼镜、蓝色帽子、粉色爱心毛衣和粉色蝴蝶，蓝色背景"></picture></a>
+          <figcaption>
+            <a class="tile-title" href="work/mothers-day-portrait/"><span data-en="Mother&#x27;s Day portrait" data-zh="母亲节肖像">Mother&#x27;s Day portrait</span></a>
+            <span class="tile-credit"><span class="credit-line" data-en="Student work · shared with parent consent" data-zh="学生作品 · 经家长同意分享">Student work · shared with parent consent</span></span>
+            <div class="share" data-share-path="/work/mothers-day-portrait/" data-share-title="Mother&#x27;s Day portrait · It is a studio" data-share-title-zh="母亲节肖像 · 一个工作室" data-share-img="assets/works/mothers-day-portrait-828.jpg" data-share-file="mothers-day-portrait.jpg"><button type="button" class="share-btn" data-share><span data-en="Share" data-zh="分享">Share</span></button><button type="button" class="share-btn ghost" data-copy><span data-en="Copy link" data-zh="复制链接">Copy link</span></button><a class="share-btn ghost" href="assets/works/mothers-day-portrait-828.jpg" download="mothers-day-portrait-it-is-a-studio.jpg"><span data-en="Save image" data-zh="保存图片">Save image</span></a><span class="share-toast" role="status" aria-live="polite"></span></div>
+          </figcaption>
+        </figure>
+<figure class="work-tile">
+          <a class="tile-link" href="work/red-sofa/"><picture><source type="image/webp" srcset="assets/works/red-sofa-400.webp 400w, assets/works/red-sofa-640.webp 640w, assets/works/red-sofa-800.webp 800w, assets/works/red-sofa-936.webp 936w" sizes="(min-width: 900px) 30vw, (min-width: 600px) 45vw, 46vw"><img class="" src="assets/works/red-sofa-400.jpg" srcset="assets/works/red-sofa-400.jpg 400w, assets/works/red-sofa-640.jpg 640w, assets/works/red-sofa-800.jpg 800w, assets/works/red-sofa-936.jpg 936w" sizes="(min-width: 900px) 30vw, (min-width: 600px) 45vw, 46vw" width="936" height="1258" loading="lazy" decoding="async" alt="A child&#x27;s painting of a red sofa, two cats, an orange rug, and a purple wall of petals" data-alt-en="A child&#x27;s painting of a red sofa, two cats, an orange rug, and a purple wall of petals" data-alt-zh="孩子画的红沙发、两只猫、橙色地毯和紫色花瓣墙"></picture></a>
+          <figcaption>
+            <a class="tile-title" href="work/red-sofa/"><span data-en="Red sofa, two cats" data-zh="红沙发和两只猫">Red sofa, two cats</span></a>
+            <span class="tile-credit"><span class="credit-line" data-en="Student work · shared with parent consent" data-zh="学生作品 · 经家长同意分享">Student work · shared with parent consent</span></span>
+            <div class="share" data-share-path="/work/red-sofa/" data-share-title="Red sofa, two cats · It is a studio" data-share-title-zh="红沙发和两只猫 · 一个工作室" data-share-img="assets/works/red-sofa-936.jpg" data-share-file="red-sofa.jpg"><button type="button" class="share-btn" data-share><span data-en="Share" data-zh="分享">Share</span></button><button type="button" class="share-btn ghost" data-copy><span data-en="Copy link" data-zh="复制链接">Copy link</span></button><a class="share-btn ghost" href="assets/works/red-sofa-936.jpg" download="red-sofa-it-is-a-studio.jpg"><span data-en="Save image" data-zh="保存图片">Save image</span></a><span class="share-toast" role="status" aria-live="polite"></span></div>
+          </figcaption>
+        </figure>
+<figure class="work-tile">
+          <a class="tile-link" href="work/mid-autumn-lanterns/"><picture><source type="image/webp" srcset="assets/works/mid-autumn-lanterns-400.webp 400w, assets/works/mid-autumn-lanterns-640.webp 640w, assets/works/mid-autumn-lanterns-800.webp 800w, assets/works/mid-autumn-lanterns-842.webp 842w" sizes="(min-width: 900px) 30vw, (min-width: 600px) 45vw, 46vw"><img class="" src="assets/works/mid-autumn-lanterns-400.jpg" srcset="assets/works/mid-autumn-lanterns-400.jpg 400w, assets/works/mid-autumn-lanterns-640.jpg 640w, assets/works/mid-autumn-lanterns-800.jpg 800w, assets/works/mid-autumn-lanterns-842.jpg 842w" sizes="(min-width: 900px) 30vw, (min-width: 600px) 45vw, 46vw" width="842" height="960" loading="lazy" decoding="async" alt="A child&#x27;s Mid-Autumn painting: colorful paper lanterns and two decorative fish hanging on teal strings against a blue field" data-alt-en="A child&#x27;s Mid-Autumn painting: colorful paper lanterns and two decorative fish hanging on teal strings against a blue field" data-alt-zh="孩子画的中秋节作品：彩色纸灯笼和两条小鱼挂在青绿色的线上，背景是蓝色"></picture></a>
+          <figcaption>
+            <a class="tile-title" href="work/mid-autumn-lanterns/"><span data-en="Mid-Autumn lanterns" data-zh="中秋灯笼">Mid-Autumn lanterns</span></a>
+            <span class="tile-credit"><span class="credit-line" data-en="Student work · shared with parent consent" data-zh="学生作品 · 经家长同意分享">Student work · shared with parent consent</span></span>
+            <div class="share" data-share-path="/work/mid-autumn-lanterns/" data-share-title="Mid-Autumn lanterns · It is a studio" data-share-title-zh="中秋灯笼 · 一个工作室" data-share-img="assets/works/mid-autumn-lanterns-842.jpg" data-share-file="mid-autumn-lanterns.jpg"><button type="button" class="share-btn" data-share><span data-en="Share" data-zh="分享">Share</span></button><button type="button" class="share-btn ghost" data-copy><span data-en="Copy link" data-zh="复制链接">Copy link</span></button><a class="share-btn ghost" href="assets/works/mid-autumn-lanterns-842.jpg" download="mid-autumn-lanterns-it-is-a-studio.jpg"><span data-en="Save image" data-zh="保存图片">Save image</span></a><span class="share-toast" role="status" aria-live="polite"></span></div>
+          </figcaption>
+        </figure>
+<figure class="work-tile">
+          <a class="tile-link" href="work/bow-bedroom/"><picture><source type="image/webp" srcset="assets/works/bow-bedroom-400.webp 400w, assets/works/bow-bedroom-640.webp 640w, assets/works/bow-bedroom-800.webp 800w, assets/works/bow-bedroom-956.webp 956w" sizes="(min-width: 900px) 30vw, (min-width: 600px) 45vw, 46vw"><img class="" src="assets/works/bow-bedroom-400.jpg" srcset="assets/works/bow-bedroom-400.jpg 400w, assets/works/bow-bedroom-640.jpg 640w, assets/works/bow-bedroom-800.jpg 800w, assets/works/bow-bedroom-956.jpg 956w" sizes="(min-width: 900px) 30vw, (min-width: 600px) 45vw, 46vw" width="956" height="1310" loading="lazy" decoding="async" alt="A child&#x27;s painting of a bedroom with a bed, red bows on a blue wall, a pink floor of hearts, and three small animals" data-alt-en="A child&#x27;s painting of a bedroom with a bed, red bows on a blue wall, a pink floor of hearts, and three small animals" data-alt-zh="孩子画的卧室：床、蓝墙上的红色蝴蝶结、粉色爱心地板和三只小动物"></picture></a>
+          <figcaption>
+            <a class="tile-title" href="work/bow-bedroom/"><span data-en="Bow bedroom" data-zh="蝴蝶结卧室">Bow bedroom</span></a>
+            <span class="tile-credit"><span class="credit-line" data-en="Student work · shared with parent consent" data-zh="学生作品 · 经家长同意分享">Student work · shared with parent consent</span></span>
+            <div class="share" data-share-path="/work/bow-bedroom/" data-share-title="Bow bedroom · It is a studio" data-share-title-zh="蝴蝶结卧室 · 一个工作室" data-share-img="assets/works/bow-bedroom-956.jpg" data-share-file="bow-bedroom.jpg"><button type="button" class="share-btn" data-share><span data-en="Share" data-zh="分享">Share</span></button><button type="button" class="share-btn ghost" data-copy><span data-en="Copy link" data-zh="复制链接">Copy link</span></button><a class="share-btn ghost" href="assets/works/bow-bedroom-956.jpg" download="bow-bedroom-it-is-a-studio.jpg"><span data-en="Save image" data-zh="保存图片">Save image</span></a><span class="share-toast" role="status" aria-live="polite"></span></div>
+          </figcaption>
+        </figure>
+<figure class="work-tile">
+          <a class="tile-link" href="work/living-room/"><picture><source type="image/webp" srcset="assets/works/living-room-400.webp 400w, assets/works/living-room-640.webp 640w, assets/works/living-room-800.webp 800w, assets/works/living-room-940.webp 940w" sizes="(min-width: 900px) 30vw, (min-width: 600px) 45vw, 46vw"><img class="" src="assets/works/living-room-400.jpg" srcset="assets/works/living-room-400.jpg 400w, assets/works/living-room-640.jpg 640w, assets/works/living-room-800.jpg 800w, assets/works/living-room-940.jpg 940w" sizes="(min-width: 900px) 30vw, (min-width: 600px) 45vw, 46vw" width="940" height="1190" loading="lazy" decoding="async" alt="A child&#x27;s painting of a colorful living room with a sofa, a bookshelf, and a cat on a blue rug" data-alt-en="A child&#x27;s painting of a colorful living room with a sofa, a bookshelf, and a cat on a blue rug" data-alt-zh="孩子画的彩色客厅：沙发、书架和蓝色地毯上的猫"></picture></a>
+          <figcaption>
+            <a class="tile-title" href="work/living-room/"><span data-en="Living room" data-zh="客厅">Living room</span></a>
+            <span class="tile-credit"><span class="credit-line" data-en="Student work · shared with parent consent" data-zh="学生作品 · 经家长同意分享">Student work · shared with parent consent</span></span>
+            <div class="share" data-share-path="/work/living-room/" data-share-title="Living room · It is a studio" data-share-title-zh="客厅 · 一个工作室" data-share-img="assets/works/living-room-940.jpg" data-share-file="living-room.jpg"><button type="button" class="share-btn" data-share><span data-en="Share" data-zh="分享">Share</span></button><button type="button" class="share-btn ghost" data-copy><span data-en="Copy link" data-zh="复制链接">Copy link</span></button><a class="share-btn ghost" href="assets/works/living-room-940.jpg" download="living-room-it-is-a-studio.jpg"><span data-en="Save image" data-zh="保存图片">Save image</span></a><span class="share-toast" role="status" aria-live="polite"></span></div>
+          </figcaption>
+        </figure>
+<figure class="work-tile">
+          <a class="tile-link" href="work/night-cafe-study/"><picture><source type="image/webp" srcset="assets/works/night-cafe-study-400.webp 400w, assets/works/night-cafe-study-640.webp 640w, assets/works/night-cafe-study-800.webp 800w, assets/works/night-cafe-study-1156.webp 1156w" sizes="(min-width: 900px) 30vw, (min-width: 600px) 45vw, 46vw"><img class="" src="assets/works/night-cafe-study-400.jpg" srcset="assets/works/night-cafe-study-400.jpg 400w, assets/works/night-cafe-study-640.jpg 640w, assets/works/night-cafe-study-800.jpg 800w, assets/works/night-cafe-study-1156.jpg 1156w" sizes="(min-width: 900px) 30vw, (min-width: 600px) 45vw, 46vw" width="1156" height="802" loading="lazy" decoding="async" alt="A student&#x27;s master study of a night cafe: yellow walls, a starry blue sky, and a green tree" data-alt-en="A student&#x27;s master study of a night cafe: yellow walls, a starry blue sky, and a green tree" data-alt-zh="学生临摹的夜间咖啡馆：黄色墙面、星空和绿树"></picture></a>
+          <figcaption>
+            <a class="tile-title" href="work/night-cafe-study/"><span data-en="Night café, a master study" data-zh="夜间咖啡馆（名作临摹）">Night café, a master study</span></a>
+            <span class="tile-credit"><span class="credit-line" data-en="Student work · shared with parent consent" data-zh="学生作品 · 经家长同意分享">Student work · shared with parent consent</span></span>
+            <div class="share" data-share-path="/work/night-cafe-study/" data-share-title="Night café, a master study · It is a studio" data-share-title-zh="夜间咖啡馆（名作临摹） · 一个工作室" data-share-img="assets/works/night-cafe-study-1156.jpg" data-share-file="night-cafe-study.jpg"><button type="button" class="share-btn" data-share><span data-en="Share" data-zh="分享">Share</span></button><button type="button" class="share-btn ghost" data-copy><span data-en="Copy link" data-zh="复制链接">Copy link</span></button><a class="share-btn ghost" href="assets/works/night-cafe-study-1156.jpg" download="night-cafe-study-it-is-a-studio.jpg"><span data-en="Save image" data-zh="保存图片">Save image</span></a><span class="share-toast" role="status" aria-live="polite"></span></div>
+          </figcaption>
+        </figure>
+<!-- /gen:works -->
       </div>
     </section>
 
-    <section id="clip">
-      <h2><span class="num">4</span> A clip you can send to family</h2>
-      <p>About 8 seconds: Peek blinks, tilts its head, a red dot lands on the nose, and a tiny sneeze. No voice line in this demo.</p>
-      <figure class="video">
-        <video controls playsinline preload="metadata" poster="assets/ai/peek-clip-poster.jpg">
-          <source src="assets/ai/peek-clip.mp4" type="video/mp4">
-          Your browser can't play this video.
-        </video>
-        <figcaption><span class="tag tag-ai">AI</span> AI remix of a student painting. Animated clip, AI generated. The label is burned into the video.</figcaption>
-      </figure>
-    </section>
+    <section id="classes" class="chapter studio-block" data-chapter-key="chapterStudio">
+      <header class="sec-head">
+        <p class="kicker" data-i18n="studioKicker">The real studio</p>
+        <h2 class="studio-name"><span data-i18n="studioTitle">It is a studio</span><span class="studio-aka" data-i18n="studioTitleZh">一个工作室</span></h2>
+        <p class="studio-where" data-i18n="studioEyebrow">Children's Art Classes in Bothell, WA</p>
+        <p data-i18n="studioIntro">A local Bothell studio for families looking for art learning with clear structure and direct communication.</p>
+      </header>
+      <!-- gen:studio-photos -->
+<div class="studio-photos">
+<figure class="sp"><picture><source type="image/webp" srcset="assets/studio/class-many-kids-640.webp 640w, assets/studio/class-many-kids-1200.webp 1200w" sizes="(min-width: 900px) 30vw, 46vw"><img src="assets/studio/class-many-kids-640.jpg" srcset="assets/studio/class-many-kids-640.jpg 640w, assets/studio/class-many-kids-1200.jpg 1200w" sizes="(min-width: 900px) 30vw, 46vw" width="1200" height="802" loading="lazy" decoding="async" alt="Children painting at easels and wooden tables in the bright studio classroom, with framed student work on the wall. Faces looking at the camera are softly blurred." data-alt-en="Children painting at easels and wooden tables in the bright studio classroom, with framed student work on the wall. Faces looking at the camera are softly blurred." data-alt-zh="孩子们在明亮的教室里，围着画架和木桌作画，墙上挂着学生作品。朝向镜头的面部已做轻度柔化。"></picture></figure>
+<figure class="sp"><picture><source type="image/webp" srcset="assets/studio/kids-holding-paintings-640.webp 640w, assets/studio/kids-holding-paintings-1200.webp 1200w" sizes="(min-width: 900px) 30vw, 46vw"><img src="assets/studio/kids-holding-paintings-640.jpg" srcset="assets/studio/kids-holding-paintings-640.jpg 640w, assets/studio/kids-holding-paintings-1200.jpg 1200w" sizes="(min-width: 900px) 30vw, 46vw" width="1200" height="802" loading="lazy" decoding="async" alt="A table of finished student paintings in front of the classroom screen, with children behind them. Faces looking at the camera are softly blurred." data-alt-en="A table of finished student paintings in front of the classroom screen, with children behind them. Faces looking at the camera are softly blurred." data-alt-zh="教室屏幕前的桌上摆着学生完成的作品，孩子们站在后面。朝向镜头的面部已做轻度柔化。"></picture></figure>
+<figure class="sp"><picture><source type="image/webp" srcset="assets/studio/two-girls-easels-640.webp 640w, assets/studio/two-girls-easels-1200.webp 1200w" sizes="(min-width: 900px) 30vw, 46vw"><img src="assets/studio/two-girls-easels-640.jpg" srcset="assets/studio/two-girls-easels-640.jpg 640w, assets/studio/two-girls-easels-1200.jpg 1200w" sizes="(min-width: 900px) 30vw, 46vw" width="1200" height="802" loading="lazy" decoding="async" alt="Two students painting vases of flowers side by side at easels." data-alt-en="Two students painting vases of flowers side by side at easels." data-alt-zh="两位学生并排在画架前画花瓶里的花。"></picture></figure>
+<figure class="sp"><picture><source type="image/webp" srcset="assets/studio/paintings-table-640.webp 640w, assets/studio/paintings-table-1200.webp 1200w" sizes="(min-width: 900px) 30vw, 46vw"><img src="assets/studio/paintings-table-640.jpg" srcset="assets/studio/paintings-table-640.jpg 640w, assets/studio/paintings-table-1200.jpg 1200w" sizes="(min-width: 900px) 30vw, 46vw" width="1200" height="802" loading="lazy" decoding="async" alt="Student paintings on easels at the front of the classroom with a colorful alphabet rug. Faces looking at the camera are softly blurred." data-alt-en="Student paintings on easels at the front of the classroom with a colorful alphabet rug. Faces looking at the camera are softly blurred." data-alt-zh="教室前方画架上的学生作品，地上是彩色字母地毯。朝向镜头的面部已做轻度柔化。"></picture></figure>
+<figure class="sp"><picture><source type="image/webp" srcset="assets/studio/girl-vase-profile-640.webp 640w, assets/studio/girl-vase-profile-810.webp 810w" sizes="(min-width: 900px) 30vw, 46vw"><img src="assets/studio/girl-vase-profile-640.jpg" srcset="assets/studio/girl-vase-profile-640.jpg 640w, assets/studio/girl-vase-profile-810.jpg 810w" sizes="(min-width: 900px) 30vw, 46vw" width="810" height="1212" loading="lazy" decoding="async" alt="A student painting a vase of flowers on an orange-pink canvas." data-alt-en="A student painting a vase of flowers on an orange-pink canvas." data-alt-zh="一位学生在橙粉色画布上画花瓶里的花。"></picture></figure>
+<figure class="sp"><picture><source type="image/webp" srcset="assets/studio/girl-selfportrait-backview-640.webp 640w, assets/studio/girl-selfportrait-backview-1080.webp 1080w" sizes="(min-width: 900px) 30vw, 46vw"><img src="assets/studio/girl-selfportrait-backview-640.jpg" srcset="assets/studio/girl-selfportrait-backview-640.jpg 640w, assets/studio/girl-selfportrait-backview-1080.jpg 1080w" sizes="(min-width: 900px) 30vw, 46vw" width="1080" height="1616" loading="lazy" decoding="async" alt="A student painting a portrait on a blue canvas, with framed student work on the wall behind." data-alt-en="A student painting a portrait on a blue canvas, with framed student work on the wall behind." data-alt-zh="一位学生在蓝色画布上画人物肖像，身后墙上是学生作品。"></picture></figure>
+</div>
+<p class="sp-credit"><span data-en="Real photos from our classes, not AI. Children&#x27;s faces are softly blurred where shown." data-zh="课堂真实照片，非 AI 生成。朝向镜头的孩子面部已做轻度柔化。">Real photos from our classes, not AI. Children&#x27;s faces are softly blurred where shown.</span></p>
+<!-- /gen:studio-photos -->
+      <h3 class="subhead" data-i18n="studioAges">Weekly art classes</h3>
+      <div class="ages">
+        <article>
+          <h4 data-i18n="studioAge46">Ages 4-6</h4>
+          <p data-i18n="studioAge46Body">Colors, shapes, storytelling, and hands-on confidence.</p>
+        </article>
+        <article>
+          <h4 data-i18n="studioAge710">Ages 7-10</h4>
+          <p data-i18n="studioAge710Body">Drawing, painting, mixed media, and finishing a project.</p>
+        </article>
+        <article>
+          <h4 data-i18n="studioAge11">Ages 11+</h4>
+          <p data-i18n="studioAge11Body">Deeper technique and a personal style.</p>
+        </article>
+      </div>
+      <p class="studio-extra" data-i18n="studioSmall">Small-group learning, with room for individual guidance.</p>
+      <p class="studio-extra" data-i18n="studioCamp">Past event: the 2026 summer camp for ages 4-6 covered art, music, Chinese, calligraphy, and clay.</p>
 
-    <section id="next-week">
-      <h2><span class="num">5</span> Next week: Peek visits the bow bedroom</h2>
-      <p>Episode 2 starts from a different student painting: a bedroom with red bows, a pink heart floor, an orange cat, a spotted cat, and a small panda. Same three styles.</p>
-      <figure class="orig narrow">
-        <img src="assets/originals/painting-2-bow-bedroom-redacted.jpg" alt="A child's painting of a bedroom with a bed, red bows on a blue wall, a pink floor of hearts, an orange cat, a spotted cat and a small panda" loading="lazy" width="956" height="1310">
-        <figcaption><span class="tag tag-orig">Original</span> Student painting, shared with parent consent. Cropped to the painted area; no name is shown.</figcaption>
-      </figure>
-      <div class="grid3">
-        <figure><img src="assets/ai/bedroom-gouache.jpg" alt="AI gouache picture-book version of the bedroom painting" loading="lazy" width="864" height="1152"><figcaption><span class="tag tag-ai">AI</span> Gouache picture-book. AI remix of a student painting.</figcaption></figure>
-        <figure><img src="assets/ai/bedroom-riso.jpg" alt="AI risograph-style version of the bedroom painting" loading="lazy" width="864" height="1152"><figcaption><span class="tag tag-ai">AI</span> Risograph print. AI remix of a student painting.</figcaption></figure>
-        <figure><img src="assets/ai/bedroom-clay.jpg" alt="AI clay stop-motion version of the bedroom painting" loading="lazy" width="864" height="1152"><figcaption><span class="tag tag-ai">AI</span> Clay stop-motion. AI remix of a student painting.</figcaption></figure>
+      <div class="enroll" id="contact">
+        <img decoding="async" loading="lazy" class="qr" src="assets/studio/wechat-qr.jpg" data-i18n-alt="altQr" alt="WeChat QR code for It is a studio" width="640" height="640">
+        <div>
+          <p class="enroll-label" data-i18n="wechatLabel">Add us on WeChat</p>
+          <p data-i18n="wechatScan">Open WeChat, scan the code, and send your child's age plus the program you're interested in.</p>
+          <p class="muted" data-i18n="wechatCaption">Primary contact for class questions and trial lesson requests.</p>
+        </div>
       </div>
     </section>
 
-    <section id="studio-value">
-      <h2><span class="num">6</span> How it helps the studio</h2>
-      <div class="cards">
-        <article><h3>Enrollment promotion</h3><p>Each week's painting becomes something a parent wants to share: a labeled clip for family, with the original painting beside it. Shareable moments help new families notice the studio.</p></article>
-        <article><h3>Weekly retention</h3><p>Peek comes back in a new painting each class. A story that continues gives children and parents a reason to return next week.</p></article>
-        <article><h3>End-of-term re-creation</h3><p>At the end of the term, the term's paintings are remixed into one short film, with the same character walking through them. The originals stay the children's work.</p></article>
-      </div>
-      <p class="note">This is a concept demo. No usage numbers or results are claimed.</p>
+    <section class="chapter cta-end">
+      <h2><span data-en="Come paint with us." data-zh="来一起画画吧。">Come paint with us.</span></h2>
+      <p><span data-en="Small groups for ages 4-6, 7-10 and 11+ in Bothell, WA." data-zh="Bothell 小班课程：4-6 岁、7-10 岁、11 岁以上。">Small groups for ages 4-6, 7-10 and 11+ in Bothell, WA.</span></p>
+      <p class="hero-cta"><a class="btn-solid" href="#contact"><span data-en="Ask about classes on WeChat" data-zh="微信咨询课程">Ask about classes on WeChat</span></a> <a class="btn-text" href="#portfolio"><span data-en="See the portfolio" data-zh="看学生作品集">See the portfolio</span></a></p>
     </section>
-
-    <section id="about" class="about">
-      <h2>About the studio</h2>
-      <p>This demo is built around a real local studio. The facts below come from the studio's public website repository, <a href="https://github.com/huwangtao123/bothellstudio">huwangtao123/bothellstudio</a>.</p>
-      <dl>
-        <dt>Studio</dt><dd>It is a studio — Children's Art Classes in Bothell, WA</dd>
-        <dt>What it is</dt><dd>“A local Bothell studio for families looking for art learning with clear structure and direct communication.”</dd>
-        <dt>Weekly art classes</dt><dd>Ages 4-6 (colors, shapes, storytelling, hands-on confidence), ages 7-10 (drawing, painting, mixed media, project completion), and ages 11+. Small-group learning with room for individual guidance.</dd>
-        <dt>Summer camp</dt><dd>A 2026 summer camp for ages 4-6 with art, music, Chinese, calligraphy, and clay.</dd>
-        <dt>Contact</dt><dd>Families reach the studio through WeChat; see the repository for the studio's own site content.</dd>
-      </dl>
+    <!-- gen:feedback -->
+<section id="feedback" class="fb" hidden aria-labelledby="fb-title">
+      <form class="fb-form" data-feedback data-endpoint="/api/feedback" novalidate>
+        <h2 id="fb-title" class="fb-title"><span data-en="How was it? Tell us in one tap." data-zh="感觉怎么样？点一下告诉我们。">How was it? Tell us in one tap.</span></h2>
+        <p class="fb-sub"><span data-en="Your feedback helps this demo keep getting better." data-zh="你的反馈会让这个演示持续变好。">Your feedback helps this demo keep getting better.</span></p>
+        <div class="fb-reacts" role="group" data-aria-en="Pick a reaction" data-aria-zh="选择一个反应" aria-label="Pick a reaction">
+          <button type="button" class="fb-react" data-reaction="love" aria-pressed="false"><span class="fb-emoji" aria-hidden="true">❤️</span><span data-en="Love it" data-zh="很喜欢">Love it</span></button>
+          <button type="button" class="fb-react" data-reaction="like" aria-pressed="false"><span class="fb-emoji" aria-hidden="true">🙂</span><span data-en="Nice" data-zh="不错">Nice</span></button>
+          <button type="button" class="fb-react" data-reaction="unsure" aria-pressed="false"><span class="fb-emoji" aria-hidden="true">🤔</span><span data-en="Not sure" data-zh="有疑问">Not sure</span></button>
+        </div>
+        <div class="fb-more">
+          <label class="fb-label" for="fb-section"><span data-en="About" data-zh="关于">About</span></label>
+          <select id="fb-section" name="section" class="fb-select"><option value="home" selected data-en="This page" data-zh="这个页面">This page</option><option value="ai-lab" data-en="AI remix lab" data-zh="AI 再创作体验">AI remix lab</option><option value="portfolio" data-en="Portfolio" data-zh="作品集">Portfolio</option><option value="studio" data-en="Classes and photos" data-zh="课程和照片">Classes and photos</option><option value="game" data-en="Mini-game" data-zh="小游戏">Mini-game</option><option value="other" data-en="Something else" data-zh="其他">Something else</option></select>
+          <label class="fb-label" for="fb-comment"><span data-en="Comment (optional)" data-zh="留言（可选）">Comment (optional)</span></label>
+          <textarea id="fb-comment" name="comment" class="fb-text" maxlength="500" rows="3" data-ph-en="What worked, what was confusing?" data-ph-zh="哪里好，哪里看不懂？" placeholder="What worked, what was confusing?" aria-describedby="fb-privacy"></textarea>
+          <p class="fb-meta"><span id="fb-privacy" class="fb-privacy"><span data-en="Please don&#x27;t write names, emails, phone numbers or other personal details. We only keep your reaction, comment, the section, page and language, and an anonymous code used only to limit spam." data-zh="请不要写姓名、邮箱、电话等个人信息。我们只保存你的反应、留言、版块、页面和语言，以及一个仅用于限制垃圾信息的匿名代码。">Please don&#x27;t write names, emails, phone numbers or other personal details. We only keep your reaction, comment, the section, page and language, and an anonymous code used only to limit spam.</span></span> <span class="fb-count" aria-live="off">0/500</span></p>
+          <div class="fb-hp" aria-hidden="true"><label>Notes <input type="text" name="hp_note" tabindex="-1" autocomplete="off"></label></div>
+          <button type="submit" class="btn-solid fb-send"><span data-en="Send feedback" data-zh="发送反馈">Send feedback</span></button>
+        </div>
+        <p class="fb-status" role="status" aria-live="polite"></p>
+      </form>
     </section>
+<!-- /gen:feedback -->
   </main>
 
   <footer>
-    <p><strong>Privacy and labeling.</strong> Paintings are shown with parent consent, cropped so no child's name or signature appears. No children's faces. Every AI asset is labeled “AI remix of a student painting.”</p>
-    <p>Home Art Studio AI is a demo and not a live product.</p>
+    <p><strong data-i18n="footerPrivacy">Privacy and labeling. Student paintings are shown with no names or signatures. Children's faces are softly blurred where shown. Every AI asset is labeled “AI remix of a student painting.”</strong></p>
+    <p data-i18n="footerDemo">Home Art Studio AI is a demo and not a live product.</p>
   </footer>
+
+  <script src="js/i18n.js"></script>
+  <script src="js/site.js"></script>
+  <script src="js/share.js"></script>
+  <script src="js/ailab.js" defer></script>
+  <script src="js/feedback.js" defer></script>
 </body>
 </html>
