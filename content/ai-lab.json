@@ -1,5 +1,5 @@
 {
- "_note": "AI lab on the home page. These two paintings are NOT in the hero or portfolio (moved out in v8 to free them). Remixes were made with Grok Imagine from the redacted paintings only (6 images: 3 + 2 + 1 character sheet); scripts/label_ai.py burns in the label. Pre-generated only: no uploads.",
+ "_note": "AI lab on the home page. The two lab paintings remain separate from the portfolio; Calico cat on coral is also featured as the homepage hero. Remixes were made with Grok Imagine from the redacted paintings only (6 images: 3 + 2 + 1 character sheet); scripts/label_ai.py burns in the label. Pre-generated only: no uploads.",
  "works": [
   {
    "slug": "three-cats-on-pink",

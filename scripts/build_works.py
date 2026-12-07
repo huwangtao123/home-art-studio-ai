@@ -144,7 +144,8 @@ def load_granted_works():
 
 WORKS = load_granted_works()
 _configured_hero = DATA["hero"]
-if any(w["slug"] == _configured_hero for w in WORKS):
+LAB_HERO = next((w for w in granted_lab_works() if w["slug"] == _configured_hero), None)
+if any(w["slug"] == _configured_hero for w in WORKS) or LAB_HERO is not None:
     HERO = _configured_hero
 elif WORKS:
     HERO = WORKS[0]["slug"]
@@ -439,10 +440,21 @@ def catalog_filters():
             '<p class="catalog-status" data-catalog-status role="status"></p>'
             "</div>")
 
-def hero_block(w):
+def hero_block(w, lab_source=False):
+    title = t2(w["title_en"], w["title_zh"])
+    if lab_source:
+        # Reuse the existing redacted public painting; never link the private source.
+        asset = f"media/ai/orig-{w['slug']}-640"
+        art = (f'<picture><source type="image/webp" srcset="{asset}.webp">'
+               f'<img src="{asset}.jpg" width="{w["w"]}" height="{w["h"]}" '
+               f'fetchpriority="high" decoding="async" alt="{e(w["alt_en"])}" '
+               f'data-alt-en="{e(w["alt_en"])}" data-alt-zh="{e(w["alt_zh"])}"></picture>')
+    else:
+        art = picture(w, "", "(min-width: 900px) 44vw, 86vw", eager=True)
+        title = f'<a href="work/{w["slug"]}/">{title}</a>'
     return f"""<figure class="mhero-art">
-          <div class="frame">{picture(w, "", "(min-width: 900px) 44vw, 86vw", eager=True)}</div>
-          <figcaption>{credit()} · <a href="work/{w['slug']}/">{t2(w["title_en"], w["title_zh"])}</a></figcaption>
+          <div class="frame">{art}</div>
+          <figcaption>{credit()} · {title}</figcaption>
         </figure>"""
 
 def studio_photos_block():
@@ -857,11 +869,12 @@ def main():
     for w in WORKS:
         arts[w["slug"]] = responsive(w)
         if not PAGES_ONLY: og_work(w, arts[w["slug"]])
-    hero = next(w for w in WORKS if w["slug"] == HERO)
+    hero = LAB_HERO if LAB_HERO is not None else next(w for w in WORKS if w["slug"] == HERO)
     # Home and WeChat cards always refresh, including --pages-only, so a withdrawn
     # hero consent cannot leave the old painting in og/home.jpg or wechat-share-300.jpg.
-    og_home([arts[HERO]] + [arts[w["slug"]] for w in WORKS if w["slug"] != HERO])
-    og_wechat_thumb(arts[HERO])
+    hero_art = lab_orig(hero) if LAB_HERO is not None else arts[HERO]
+    og_home([hero_art] + [arts[w["slug"]] for w in WORKS if w["slug"] != HERO])
+    og_wechat_thumb(hero_art)
     for i, w in enumerate(WORKS):
         d = SITE / "work" / w["slug"]; d.mkdir(parents=True, exist_ok=True)
         (d / "index.html").write_text(work_page(w, i), encoding="utf-8")
@@ -880,7 +893,7 @@ def main():
             f.unlink()
     names = set()
     for w in granted_lab_works():
-        orig = lab_orig(w)
+        orig = hero_art if w is LAB_HERO else lab_orig(w)
         for r in w["remixes"]:
             names.add(r["name"])
             if not PAGES_ONLY: og_remix(w, r, orig)
@@ -932,7 +945,7 @@ def main():
                             f"{SITE_URL}/game/", f"{SITE_URL}/media/og/home.jpg", f"{STUDIO_EN} · Bothell")
         gp.write_text(inject(gp.read_text(encoding="utf-8"), "og", game_meta), encoding="utf-8")
     text = inject(text, "wechat", wechat_thumb(""))
-    text = inject(text, "hero", hero_block(hero))
+    text = inject(text, "hero", hero_block(hero, lab_source=LAB_HERO is not None))
     text = inject(text, "studio-photos", studio_photos_block())
     # include the hero work in the grid too so browse-by-student can find it
     text = inject(text, "works", "\n".join(tile(w) for w in WORKS))
