@@ -74,3 +74,9 @@ For a later branch, not sneak-ins on a merge:
 - PR #1 (merged): https://github.com/huwangtao123/home-art-studio-ai/pull/1
 - PR #2 (open, preview only): https://github.com/huwangtao123/home-art-studio-ai/pull/2
 - This context-pack PR: https://github.com/huwangtao123/home-art-studio-ai/pull/3
+
+## Student portfolio story categories
+
+- Proposed opt-in taxonomy for future short-film development: Character / 角色, Environment / 场景, Story / 剧情. In `content/catalog.json`, a portfolio work may have an optional `story_categories` array containing one or more of `character`, `environment`, and `story`. If absent or empty, it has no category. Only the studio can approve assignments: no existing work was tagged in this change.
+- Character is for a figure or creature that could recur, Environment for a setting, and Story for a depicted action or sequence. The tags are not student identities, class assignments, script approval, or permission to reuse a work in a film.
+- This first pass is build-time/static only. The homepage only shows filters for categories with at least one granted work; category captions are also available without JavaScript. No D1 schema, catalog API, R2, or media changes are required. Real assignments and any film use or distribution wait for the studio's separate decision.
