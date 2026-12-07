@@ -33,6 +33,13 @@ The home and WeChat share cards regenerate with the selected hero; any preview d
 No shared D1 writes, R2 configuration changes, or new child identifiers are needed.
 Use the preview Worker only, and do not schedule a production deploy or merge without explicit owner approval.
 
+## Proposed manual GitHub Actions preview deployment
+
+The owner selected GitHub Actions to replace the interactive deployment handoff.
+This proposal is staged on a separate branch only; it has not been bootstrapped on main, granted credentials, or run.
+See [PREVIEW-ACTIONS.md](PREVIEW-ACTIONS.md) for the protected-environment setup, preview-only API checks, and blockers.
+The proposal is static-only and fails closed on differing media: it never writes shared D1 or R2, and it does not enable production deployments.
+
 ## Decision log
 
 Dates are in America/Los_Angeles.
