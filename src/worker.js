@@ -203,8 +203,30 @@ async function api(request, env, url) {
   return json({ error: "not_found" }, 404);
 }
 
+// Hosts that should permanently land on the production apex. Preview hosts
+// (preview.itsastudio.org and home-art-studio-ai-preview.smartclaw.workers.dev)
+// are not in this list and are unaffected.
+const CANONICAL_HOST = "itsastudio.org";
+const REDIRECT_HOSTS = new Set([
+  "www.itsastudio.org",
+  "home-art-studio-ai.smartclaw.workers.dev"
+]);
+
+function canonicalRedirect(request) {
+  const url = new URL(request.url);
+  const host = (request.headers.get("host") || url.hostname).split(":")[0].toLowerCase();
+  if (!REDIRECT_HOSTS.has(host)) return null;
+  const dest = new URL(url);
+  dest.protocol = "https:";
+  dest.hostname = CANONICAL_HOST;
+  dest.port = "";
+  return new Response(null, { status: 301, headers: { location: dest.toString(), "cache-control": "public, max-age=3600" } });
+}
+
 export default {
   async fetch(request, env) {
+    const redirected = canonicalRedirect(request);
+    if (redirected) return redirected;
     const url = new URL(request.url);
     if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
       return api(request, env, url);
