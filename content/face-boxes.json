@@ -1,0 +1,494 @@
+{
+ "_note": "Face boxes are (x, y, w, h) in RAW pixel coordinates, hairline to chin, ears included. 'core' is the (cx, cy, rx, ry) ellipse over brows, eyes, nose and mouth, from local YuNet landmarks or by hand. scripts/mask_photos.py reads 'mode' per face: 'soft_blur' (FRONTAL only — both eyes visible, roughly facing the camera) applies a strong, feathered local blur over the core so features are not distinguishable, with no drawn face and no flat fill; 'none' leaves the original pixels (profiles, side, three-quarter-away, turned-away, back views, hair-only, and the adult partial profile). 'redact' boxes are names or signatures filled flat with the surrounding paper tone. Raw photos are not in this repo. v8 cartoon 'before' review images are stored outside the repo and are never raw faces.",
+ "ellipse_scale": 1.3,
+ "photos": {
+  "class-many-kids": {
+   "raw": "classroom-many-kids-FACES.jpg",
+   "faces": [
+    {
+     "box": [
+      133,
+      130,
+      144,
+      164
+     ],
+     "who": "child, left, facing camera",
+     "view": "front",
+     "core": [
+      214,
+      231,
+      48,
+      59
+     ],
+     "core_from": "landmarks",
+     "eyes": [
+      [
+       198,
+       196
+      ],
+      [
+       237,
+       205
+      ]
+     ],
+     "mode": "soft_blur"
+    },
+    {
+     "box": [
+      598,
+      196,
+      108,
+      140
+     ],
+     "who": "child, behind, three-quarter view — left untouched",
+     "view": "three-quarter-left",
+     "core": [
+      632,
+      277,
+      36,
+      50
+     ],
+     "core_from": "landmarks",
+     "eyes": [
+      [
+       633,
+       252
+      ],
+      [
+       638,
+       256
+      ]
+     ],
+     "mode": "none"
+    },
+    {
+     "box": [
+      478,
+      330,
+      135,
+      180
+     ],
+     "who": "child, centre, head turned away (back of head / hair) — left untouched",
+     "view": "turned-away-left",
+     "core": [
+      529,
+      430,
+      45,
+      64
+     ],
+     "core_from": "landmarks",
+     "mode": "none"
+    },
+    {
+     "box": [
+      1094,
+      90,
+      104,
+      130
+     ],
+     "who": "standing girl, top right, profile (small face)",
+     "scale": 1.7,
+     "view": "profile-right",
+     "core": [
+      1154,
+      166,
+      35,
+      46
+     ],
+     "core_from": "landmarks",
+     "eyes": [
+      [
+       1148,
+       147
+      ],
+      [
+       1159,
+       146
+      ]
+     ],
+     "mode": "none"
+    },
+    {
+     "box": [
+      1211,
+      433,
+      117,
+      153
+     ],
+     "who": "child, right, profile",
+     "view": "profile-right",
+     "core": [
+      1296,
+      524,
+      39,
+      55
+     ],
+     "core_from": "landmarks",
+     "eyes": [
+      [
+       1289,
+       499
+      ],
+      [
+       1299,
+       499
+      ]
+     ],
+     "mode": "none"
+    },
+    {
+     "box": [
+      1158,
+      621,
+      108,
+      144
+     ],
+     "who": "child, bottom right, profile",
+     "view": "profile-right",
+     "core": [
+      1230,
+      709,
+      32,
+      50
+     ],
+     "core_from": "landmarks",
+     "eyes": [
+      [
+       1233,
+       681
+      ],
+      [
+       1237,
+       681
+      ]
+     ],
+     "mode": "none"
+    }
+   ],
+   "redact": []
+  },
+  "kids-holding-paintings": {
+   "raw": "kids-holding-paintings-FACES.jpg",
+   "faces": [
+    {
+     "box": [
+      1374,
+      459,
+      180,
+      216
+     ],
+     "who": "girl, right, holding portrait",
+     "view": "front",
+     "core": [
+      1464,
+      592,
+      66,
+      77
+     ],
+     "core_from": "landmarks",
+     "eyes": [
+      [
+       1429,
+       554
+      ],
+      [
+       1491,
+       548
+      ]
+     ],
+     "mode": "soft_blur"
+    },
+    {
+     "box": [
+      374,
+      686,
+      126,
+      162
+     ],
+     "who": "boy, lower left",
+     "view": "front",
+     "core": [
+      443,
+      786,
+      45,
+      58
+     ],
+     "core_from": "landmarks",
+     "eyes": [
+      [
+       419,
+       759
+      ],
+      [
+       459,
+       754
+      ]
+     ],
+     "mode": "soft_blur"
+    },
+    {
+     "box": [
+      575,
+      399,
+      117,
+      135
+     ],
+     "who": "girl peeking over painting",
+     "view": "front",
+     "core": [
+      635,
+      479,
+      44,
+      50
+     ],
+     "core_from": "landmarks",
+     "eyes": [
+      [
+       616,
+       449
+      ],
+      [
+       656,
+       452
+      ]
+     ],
+     "mode": "soft_blur"
+    },
+    {
+     "box": [
+      418,
+      342,
+      58,
+      86
+     ],
+     "who": "adult, partial profile — left untouched",
+     "view": "profile-right",
+     "core": [
+      442,
+      399,
+      30,
+      34
+     ],
+     "core_from": "landmarks",
+     "eyes": [
+      [
+       436,
+       376
+      ],
+      [
+       445,
+       375
+      ]
+     ],
+     "mode": "none"
+    }
+   ],
+   "redact": [
+    {
+     "box": [
+      585,
+      881,
+      160,
+      44
+     ],
+     "who": "tiny name written on the yellow-house painting",
+     "fill": "paper"
+    }
+   ]
+  },
+  "paintings-table": {
+   "raw": "classroom-paintings-table-FACES.jpg",
+   "faces": [
+    {
+     "box": [
+      981,
+      272,
+      100,
+      124
+     ],
+     "who": "standing boy, near whiteboard (small, profile)",
+     "scale": 1.7,
+     "view": "profile-right",
+     "core": [
+      1042,
+      343,
+      34,
+      44
+     ],
+     "core_from": "landmarks",
+     "eyes": [
+      [
+       1039,
+       327
+      ],
+      [
+       1045,
+       328
+      ]
+     ],
+     "mode": "none"
+    },
+    {
+     "box": [
+      1372,
+      277,
+      162,
+      188
+     ],
+     "who": "child in red jersey, right",
+     "view": "front",
+     "core": [
+      1447,
+      385,
+      55,
+      67
+     ],
+     "core_from": "landmarks",
+     "eyes": [
+      [
+       1437,
+       361
+      ],
+      [
+       1461,
+       363
+      ]
+     ],
+     "mode": "soft_blur"
+    },
+    {
+     "box": [
+      1431,
+      414,
+      126,
+      154
+     ],
+     "who": "child at right edge, seen from the front",
+     "view": "front",
+     "core": [
+      1494,
+      508,
+      43,
+      55
+     ],
+     "core_from": "landmarks",
+     "eyes": [
+      [
+       1477,
+       477
+      ],
+      [
+       1516,
+       482
+      ]
+     ],
+     "mode": "soft_blur"
+    }
+   ],
+   "redact": []
+  },
+  "two-girls-easels": {
+   "raw": "class-two-girls-easels-FACE.jpg",
+   "faces": [
+    {
+     "box": [
+      1237,
+      258,
+      180,
+      244
+     ],
+     "who": "girl on the right, profile, ear included",
+     "view": "profile-left",
+     "core": [
+      1275,
+      417,
+      61,
+      87
+     ],
+     "core_from": "landmarks",
+     "eyes": [
+      [
+       1289,
+       371
+      ],
+      [
+       1269,
+       377
+      ]
+     ],
+     "mode": "none"
+    }
+   ],
+   "redact": []
+  },
+  "girl-vase-profile": {
+   "raw": "class-girl-vase-profile-FACE.jpg",
+   "faces": [
+    {
+     "box": [
+      553,
+      395,
+      144,
+      250
+     ],
+     "who": "girl, profile",
+     "view": "profile-left",
+     "core": [
+      575,
+      547,
+      66,
+      90
+     ],
+     "core_from": "landmarks",
+     "eyes": [
+      [
+       561,
+       494
+      ],
+      [
+       596,
+       495
+      ]
+     ],
+     "mode": "none"
+    }
+   ],
+   "redact": []
+  },
+  "girl-selfportrait-backview": {
+   "raw": "class-girl-selfportrait-backview.jpg",
+   "faces": [
+    {
+     "box": [
+      170,
+      592,
+      184,
+      236
+     ],
+     "who": "girl, three-quarter back view; cheek and lash line left untouched",
+     "view": "turned-away-right",
+     "core": [
+      332,
+      684,
+      24,
+      36
+     ],
+     "core_from": "manual",
+     "mode": "none"
+    }
+   ],
+   "redact": [
+    {
+     "box": [
+      676,
+      976,
+      78,
+      84
+     ],
+     "who": "pencil signature and doodle on the canvas",
+     "fill": "paper"
+    }
+   ]
+  }
+ }
+}

@@ -1,1 +1,4 @@
-work/
+/work/
+preview/
+__pycache__/
+incoming*/

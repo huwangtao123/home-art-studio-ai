@@ -1,0 +1,5 @@
+{
+  "SITE_URL": "https://preview.itsastudio.org",
+  "_note": "Absolute base for og:image, og:url and canonical links. This is the public preview host (the preview Worker). At merge, switch SITE_URL to the production URL https://itsastudio.org, set NOINDEX to false, and re-run scripts/build_works.py. Do not point main or the production Worker at the preview host.",
+  "NOINDEX": true
+}
