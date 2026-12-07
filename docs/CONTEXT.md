@@ -60,4 +60,4 @@ For a later branch, not sneak-ins on a merge:
 - Repo: https://github.com/huwangtao123/home-art-studio-ai
 - PR #1 (merged): https://github.com/huwangtao123/home-art-studio-ai/pull/1
 - PR #2 (open, preview only): https://github.com/huwangtao123/home-art-studio-ai/pull/2
-- This context-pack PR: _added after open_
+- This context-pack PR: https://github.com/huwangtao123/home-art-studio-ai/pull/3
