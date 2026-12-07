@@ -29,7 +29,10 @@ KNOWN_MIME = {".html": "text/html; charset=utf-8", ".js": "text/javascript; char
               ".png": "image/png", ".jpg": "image/jpeg", ".txt": "text/plain; charset=utf-8"}
 BINARY_PATHS = {"site/favicon.png", "site/ui/wechat-qr.jpg"}
 BUILD_AND_TEST_ONLY = {"scripts/build_works.py", "scripts/check_links.py",
-                       "scripts/test_consent_build.py", "scripts/test_worker_media.mjs"}
+                       "scripts/test_consent_build.py", "scripts/test_worker_media.mjs",
+                       "scripts/test_story_categories.py", "scripts/test_story_filter.mjs"}
+EDITORIAL_FILES = ("content/works.json", "content/ai-lab.json", "content/catalog.json")
+STORY_ROLES = {"character", "environment", "story"}
 CARDS = ("home.jpg", "wechat-share-300.jpg")
 SECRET_NAMES = {"FEEDBACK_READ_TOKEN", "FEEDBACK_SALT"}
 RUNTIME_FIELDS = {"cache_options", "compatibility_date", "compatibility_flags", "limits", "logpush",
@@ -91,15 +94,73 @@ def git(root, *args):
     return proc.stdout
 
 
+def unique_json(raw):
+    def pairs(items):
+        values = {}
+        for key, value in items:
+            require(key not in values, "Duplicate key in preview editorial JSON")
+            values[key] = value
+        return values
+    return json.loads(raw, object_pairs_hook=pairs)
+
+
+def verify_editorial_changes(before, after):
+    import copy
+    expected = copy.deepcopy(before)
+    works_file, lab_file, catalog_file = EDITORIAL_FILES
+    catalog = after[catalog_file]
+    students = {row["code"]: row["consent_status"] for row in catalog["students"]}
+    owners = {row["slug"]: row["student_code"] for row in catalog["works"] + catalog.get("lab_sources", [])}
+
+    # Changing which existing, granted piece appears first does not change consent.
+    hero = after[works_file]["hero"]
+    if hero != before[works_file]["hero"]:
+        require(isinstance(hero, str) and students.get(owners.get(hero)) == "granted",
+                "Preview hero is not an existing work with granted consent")
+        expected[works_file]["hero"] = hero
+
+    for key in ("_note",):
+        if key in before[lab_file] and key in after[lab_file]:
+            require(isinstance(after[lab_file][key], str), "Unexpected lab note format")
+            expected[lab_file][key] = after[lab_file][key]
+
+    for section in ("works", "lab_sources"):
+        previous = expected[catalog_file].get(section, [])
+        current = catalog.get(section, [])
+        require(isinstance(current, list) and len(previous) == len(current),
+                "Editorial preview cannot add or remove catalog rows")
+        for old, new in zip(previous, current, strict=True):
+            require(old["slug"] == new["slug"], "Editorial preview cannot reorder or replace catalog rows")
+            if "note" in old and "note" in new:
+                require(isinstance(new["note"], str), "Unexpected catalog note format")
+                old["note"] = new["note"]
+            if section == "works" and old.get("story_categories") != new.get("story_categories"):
+                if "story_categories" in new:
+                    tags = new["story_categories"]
+                    require(isinstance(tags, list) and
+                            all(isinstance(tag, str) and tag in STORY_ROLES for tag in tags) and
+                            len(set(tags)) == len(tags), "Unexpected story category in editorial preview")
+                    old["story_categories"] = tags
+                else:
+                    old.pop("story_categories", None)
+
+    require(json_bytes(expected) == json_bytes(after),
+            "Editorial preview cannot change consent, ownership, catalog structure, or source assets")
+
+
 def collect_assets(root, base):
     require(GIT_SHA.fullmatch(base or ""), "Approved baseline SHA is unset or invalid")
     git(root, "merge-base", "--is-ancestor", base, "HEAD")
     require(not git(root, "status", "--porcelain", "--untracked-files=all"), "Candidate checkout is dirty")
     changes = git(root, "diff", "--no-renames", "--name-only", "-z", base, "HEAD").decode().split("\0")[:-1]
     require(all((path.startswith("site/") and path not in BINARY_PATHS) or
-                (path.startswith("docs/") and path.endswith(".md")) or path in BUILD_AND_TEST_ONLY
+                (path.startswith("docs/") and path.endswith(".md")) or path in BUILD_AND_TEST_ONLY or path in EDITORIAL_FILES
                 for path in changes),
             "This workflow deploys static changes only; code, catalog, media, and binary UI changes need separate review")
+    if any(path in EDITORIAL_FILES for path in changes):
+        old = {path: unique_json(git(root, "show", base + ":" + path)) for path in EDITORIAL_FILES}
+        new = {path: unique_json(git(root, "show", "HEAD:" + path)) for path in EDITORIAL_FILES}
+        verify_editorial_changes(old, new)
     config = json.loads(git(root, "show", "HEAD:site.config.json"))
     require(config.get("SITE_URL") == PREVIEW and config.get("NOINDEX") is True,
             "Candidate config is not noindex preview")
