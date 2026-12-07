@@ -74,3 +74,7 @@ For a later branch, not sneak-ins on a merge:
 - PR #1 (merged): https://github.com/huwangtao123/home-art-studio-ai/pull/1
 - PR #2 (open, preview only): https://github.com/huwangtao123/home-art-studio-ai/pull/2
 - This context-pack PR: https://github.com/huwangtao123/home-art-studio-ai/pull/3
+
+### Release workflow follow-up
+
+- Added [the gstack release playbook](WORKFLOW.md) on a documentation branch to distinguish reviewed code, preview deployment, and production approval. It proposes preview-only release safeguards, read-only PR checks, and a real WeChat smoke test. No workflow, deploy, or schedule was enabled.
