@@ -16,12 +16,14 @@ A box-local mirror of `AGENTS.md`, `docs/CONTEXT.md`, and this file is kept at `
 - Scope out:
 - Files / paths:
 - Branch: (new branch from the agreed base; never commit straight to main after the initial scaffold)
-- Preview / prod gate:
-  - Preview: build with default site.config.json, deploy only to preview.itsastudio.org (noindex).
-  - Production: only after the captain's word through Firstmate; then build_works.py --prod, check_links.py --prod, commit, merge, deploy the production Worker, verify.
+- Preview / prod gate: (branch-dependent — read AGENTS.md "State on main" vs "After PR #2 merges". Never "fix" site.config.json on main to match PR #2 or these bullets.)
+  - On main: site.config.json is already production (https://itsastudio.org, NOINDEX false). There is no site.config.prod.json. build_works.py and check_links.py ignore --prod. Do not hand-edit site.config.json to a preview URL on main.
+  - Preview: deploy only to Worker home-art-studio-ai-preview (https://preview.itsastudio.org and home-art-studio-ai-preview.smartclaw.workers.dev). Never run a bare `npx wrangler deploy` — wrangler.jsonc "name" is the production Worker. Preview has been deployed through the Cloudflare API via the Cloudflare MCP; see AGENTS.md. Do not invent a second wrangler config.
+  - After PR #2 merges: site.config.json is the preview config; production values live in site.config.prod.json; pass --prod to build_works.py and check_links.py. Do not hand-edit the config files to switch hosts, and do not deploy a preview-config build to production.
+  - Production: only after the captain's word through Firstmate. After PR #2 merges: build_works.py --prod, check_links.py --prod, commit, merge, deploy Worker home-art-studio-ai, verify. On main today, the committed tree is already a production-URL build.
 - Acceptance checks:
-  - [ ] Commands and tests in AGENTS.md pass (include the consent test when the branch has it).
-  - [ ] Hard rules in AGENTS.md still hold (names/signatures, face rule, AI label, consent, no invented numbers or brands, no secrets).
+  - [ ] Commands and tests in AGENTS.md pass for the branch you are on (include the consent test only when the branch has it).
+  - [ ] Hard rules in AGENTS.md still hold (names/signatures, face rule, AI label, consent, no invented numbers or brands, no secrets, no GitHub Support purge submission).
   - [ ] Fresh adversarial review completed before the PR is opened.
   - [ ] docs/CONTEXT.md updated (current state, decision log, open decisions, URLs).
   - [ ] Box mirror refreshed if the pack files changed.
@@ -47,3 +49,4 @@ A box-local mirror of `AGENTS.md`, `docs/CONTEXT.md`, and this file is kept at `
 - Stay on the free tier. Flag anything paid before enabling it.
 - Keep usage low. Never print or commit secrets.
 - Questions for the captain go through Firstmate, with no widgets in that relay.
+- Never run a bare `npx wrangler deploy`.
