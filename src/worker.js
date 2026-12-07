@@ -347,6 +347,42 @@ function mediaNotFound() {
   return new Response("Not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
 }
 
+// Build-only data; the checked-in Worker serves no preview card bytes.
+const PREVIEW_CARDS = /* generated preview cards */ {};
+const PREVIEW_SHARE_HOST = "preview.itsastudio.org";
+const PREVIEW_SHARE_ALIAS = "home-art-studio-ai-preview.smartclaw.workers.dev";
+const LEGACY_PREVIEW_CARDS = new Set(["og/home.jpg", "og/wechat-share-300.jpg"]);
+
+async function previewShareResponse(request, env, url) {
+  if (url.hostname !== PREVIEW_SHARE_HOST && url.hostname !== PREVIEW_SHARE_ALIAS) return mediaNotFound();
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return new Response(null, { status: 405, headers: { allow: "GET, HEAD", "cache-control": "no-store" } });
+  }
+  if (!Object.hasOwn(PREVIEW_CARDS, url.pathname)) return mediaNotFound();
+  const card = PREVIEW_CARDS[url.pathname];
+  const db = catalogDb(env);
+  if (!db || !card.owners.length) return mediaNotFound();
+  try {
+    // No Worker memory cache here. Require every contributor to be granted for each GET or HEAD.
+    const approved = await db.prepare(
+      `SELECT code FROM students WHERE consent_status = 'granted' AND code IN (${card.owners.map(() => "?").join(",")})`
+    ).bind(...card.owners).all();
+    if (approved.success !== true || !Array.isArray(approved.results)) return mediaNotFound();
+    const codes = new Set(approved.results.map((row) => row.code));
+    if (!card.owners.every((code) => codes.has(code))) return mediaNotFound();
+    const bytes = Uint8Array.from(atob(card.jpeg), (c) => c.charCodeAt(0));
+    return new Response(request.method === "HEAD" ? null : bytes, {
+      headers: {
+        "Content-Type": "image/jpeg", "Content-Length": String(bytes.length),
+        "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff",
+        "X-Robots-Tag": "noindex, nofollow",
+      },
+    });
+  } catch (_) {
+    return mediaNotFound();
+  }
+}
+
 async function mediaResponse(request, env, url) {
   if (request.method !== "GET" && request.method !== "HEAD") {
     return new Response("Method not allowed", { status: 405, headers: { allow: "GET, HEAD" } });
@@ -355,6 +391,11 @@ async function mediaResponse(request, env, url) {
   let key;
   try { key = decodeURIComponent(url.pathname.slice("/media/".length)); } catch (_) { return mediaNotFound(); }
   if (!MEDIA_KEY.test(key) || key.includes("..") || key.includes("//") || key.startsWith("_")) return mediaNotFound();
+  // The old collage has no complete per-contributor consent metadata. Do not serve
+  // it on preview, including encoded R2 keys. Do not modify or delete shared objects.
+  if ((url.hostname === PREVIEW_SHARE_HOST || url.hostname === PREVIEW_SHARE_ALIAS ||
+       Object.keys(PREVIEW_CARDS).length > 0) &&
+      LEGACY_PREVIEW_CARDS.has(key)) return mediaNotFound();
   const index = await mediaIndex(env);
   if (!index || !Object.prototype.hasOwnProperty.call(index, key)) return mediaNotFound();
   const owner = index[key];
@@ -437,6 +478,9 @@ export default {
       /.+-source\.(jpe?g|png|webp)$/.test(leaf)
     ) {
       return new Response("Not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
+    }
+    if (url.pathname === "/preview-share" || url.pathname.startsWith("/preview-share/")) {
+      return previewShareResponse(request, env, url);
     }
     if (url.pathname.startsWith("/media/")) {
       return mediaResponse(request, env, url);

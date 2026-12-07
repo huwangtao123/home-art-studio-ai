@@ -5,7 +5,7 @@ Two cases, each in its own temp copy of the tree:
 
   1. Hero: flip student S11 (calico-cat-on-coral, the configured lab hero) to
      denied, then rebuild with --pages-only. That flag must still regenerate
-     og/home.jpg and og/wechat-share-300.jpg. Both image hashes must change,
+     the two isolated preview share cards. Both image hashes must change,
      the hero must fall back to a granted work (purple-cat-on-turquoise / S01),
      and the denied slug must be gone from site/.
 
@@ -16,7 +16,6 @@ Two cases, each in its own temp copy of the tree:
 """
 from __future__ import annotations
 
-import hashlib
 import json
 import shutil
 import subprocess
@@ -43,8 +42,10 @@ LAB_FORBIDDEN = (
 )
 LAB_ALLOWED = "calico-cat-on-coral"
 
-OG_HOME = Path("media-stage/og/home.jpg")
-OG_WECHAT = Path("media-stage/og/wechat-share-300.jpg")
+def preview_paths(dest):
+    doc = json.loads((dest / "preview-share-worker/paths.json").read_text())
+    return tuple(next(key for key in doc if f"/{kind}-" in key).rsplit("-", 1)[1][:-4]
+                 for kind in ("home", "wechat"))
 HAVE_MEDIA = any((ROOT / "media-stage" / "studio").glob("*.jpg"))  # false in CI: photos live in R2, not in git
 
 
@@ -71,10 +72,6 @@ def collect_hits(dest: Path, needles: tuple[str, ...] | list[str] | str) -> list
                 hits.append(f"text: {rel} ({n})")
                 break
     return hits
-
-
-def sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def copy_tree() -> Path:
@@ -135,16 +132,11 @@ def case_hero() -> str:
     dest = copy_tree()
     tmp = dest.parent
     try:
-        home_before = dest / OG_HOME
-        wechat_before = dest / OG_WECHAT
-        if not home_before.exists() or not wechat_before.exists():
-            return "missing og/home.jpg or og/wechat-share-300.jpg in the copied tree"
         baseline = (dest / "site" / "index.html").read_text(encoding="utf-8")
         hero = baseline.split("<!-- gen:hero -->", 1)[1].split("<!-- /gen:hero -->", 1)[0]
         if f'media/ai/orig-{HERO_SLUG}-640.jpg' not in hero or 'work/calico-cat-on-coral/' in hero:
             return "the granted lab hero did not render the redacted original without a portfolio link"
-        hash_home_0 = sha256(home_before)
-        hash_wechat_0 = sha256(wechat_before)
+        hash_home_0, hash_wechat_0 = preview_paths(dest)
         deny_student(dest, HERO_CODE)
         r = rebuild(dest)
         if r.returncode != 0:
@@ -158,12 +150,7 @@ def case_hero() -> str:
             )
         if f"hero={HERO_FALLBACK}" not in r.stdout:
             return f"build did not report hero={HERO_FALLBACK}:\n{log}"
-        home_after = dest / OG_HOME
-        wechat_after = dest / OG_WECHAT
-        if not home_after.exists() or not wechat_after.exists():
-            return "og/home.jpg or og/wechat-share-300.jpg missing after rebuild"
-        hash_home_1 = sha256(home_after)
-        hash_wechat_1 = sha256(wechat_after)
+        hash_home_1, hash_wechat_1 = preview_paths(dest)
         if hash_home_0 == hash_home_1:
             return f"og/home.jpg hash did not change after withdrawing {HERO_CODE} ({hash_home_0})"
         if hash_wechat_0 == hash_wechat_1:

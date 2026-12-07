@@ -18,6 +18,9 @@ SITE_URL = cfg["SITE_URL"].rstrip("/")
 NOINDEX = bool(cfg.get("NOINDEX"))
 MEDIA_MANIFEST = json.loads((root / "content" / "media-manifest.json").read_text(encoding="utf-8"))
 MEDIA = {o["key"]: o for o in MEDIA_MANIFEST.get("objects", [])}
+_share_paths = root / "preview-share-worker" / "paths.json"
+PREVIEW_SHARES = json.loads(_share_paths.read_text()) if not PROD and _share_paths.is_file() else {}
+LEGACY_SHARE_KEYS = {"og/home.jpg", "og/wechat-share-300.jpg"}
 MEDIA_ROOT = (site / "media").resolve()
 pages = sorted({p.resolve() for p in site.rglob("*.html")})
 js_files = sorted(p.resolve() for p in site.rglob("*.js") if "vendor" not in p.parts)
@@ -45,8 +48,15 @@ def check_ref(source, r, base):
     if target == MEDIA_ROOT or MEDIA_ROOT in target.parents:
         # Photos and video are served from R2 at /media/<key>; the manifest is the list of what exists.
         key = str(target.relative_to(MEDIA_ROOT))
-        if key not in MEDIA:
+        if not PROD and key in LEGACY_SHARE_KEYS:
+            bad.append(f"{source}: preview cannot serve legacy share card {r}")
+        elif key not in MEDIA:
             bad.append(f"{source}: media/{key} is not in content/media-manifest.json")
+        return
+    if target.is_relative_to(site / "preview-share"):
+        key = str(target.relative_to(site))
+        if key not in PREVIEW_SHARES:
+            bad.append(f"{source}: missing generated preview share card: {r}")
         return
     if not target.exists():
         bad.append(f"{source}: missing file: {r}")
@@ -86,9 +96,11 @@ for page in pages:
                 bad.append(f"{rel}: {key} must be an absolute URL under SITE_URL: {u!r}")
                 continue
             mkey = u[len(SITE_URL) + 1:]
-            o = MEDIA.get(mkey[len("media/"):]) if mkey.startswith("media/") else None
-            if not o:
-                bad.append(f"{rel}: {key} is not a media/ object in the manifest: {mkey}")
+            o = MEDIA.get(mkey[len("media/"):]) if mkey.startswith("media/") else PREVIEW_SHARES.get(mkey)
+            if not PROD and mkey.startswith("media/") and mkey[6:] in LEGACY_SHARE_KEYS:
+                bad.append(f"{rel}: {key} points to a legacy share card blocked on preview")
+            elif not o:
+                bad.append(f"{rel}: {key} is not a known media or generated preview share card: {mkey}")
             elif (o.get("w"), o.get("h")) != (1200, 630) and not mkey.endswith("wechat-share-300.jpg"):
                 bad.append(f"{rel}: {key} is {(o.get('w'), o.get('h'))}, expected 1200x630")
         for key in ("og:title", "og:description", "twitter:card"):

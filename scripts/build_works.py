@@ -41,6 +41,10 @@ SITE = ROOT / "site"
 # stills, studio photos and the game, kept) in media-stage/ with the same layout as the
 # R2 variants bucket (works/, ai/, studio/, og/, game/) and served at /media/<key>.
 MEDIA = ROOT / "media-stage"
+PREVIEW_CARD_OUTPUT = ROOT / "preview-share-worker"
+PREVIEW_CARD_MARKER = "const PREVIEW_CARDS = /* generated preview cards */ {};"
+SHARE_HOME = "media/og/home.jpg"
+SHARE_WECHAT = "media/og/wechat-share-300.jpg"
 PAGES_ONLY = "--pages-only" in sys.argv
 PROD = "--prod" in sys.argv
 _CFG_NAME = "site.config.prod.json" if PROD else "site.config.json"
@@ -243,13 +247,13 @@ def og_work(w, art):
     out = MEDIA / "og"; out.mkdir(parents=True, exist_ok=True)
     c.convert("RGB").save(out / f"{w['slug']}.jpg", "JPEG", quality=86, optimize=True)
 
-def og_home(arts):
+def og_home(arts, output):
     c = Image.new("RGBA", (1200, 630), PAPER + (255,))
     d = ImageDraw.Draw(c)
     d.rectangle([640, 0, 1200, 630], fill=(232, 223, 207, 255))
     picks = arts[:3]
     spots = [((680, 110), -5, 270), ((925, 70), 4, 250), ((790, 235), 2, 290)]
-    for art, (xy, ang, size) in zip([picks[1], picks[2], picks[0]], spots):
+    for art, (xy, ang, size) in zip(picks[1:] + picks[:1], spots):
         fr = framed(art, size, size)
         drop(c, fr, xy, angle=ang)
     d.text((64, 150), "It is a studio", font=font(76, True), fill=INK)
@@ -258,9 +262,9 @@ def og_home(arts):
     d.text((64, 384), "Bothell 儿童艺术课 · 小班教学", font=sans(28), fill=INK)
     d.text((64, 470), "Ages 4-6 · 7-10 · 11+   See the student portfolio", font=sans(22), fill=MUTE)
     d.text((64, 504), "4-6 岁 · 7-10 岁 · 11 岁以上   学生作品集", font=sans(22), fill=MUTE)
-    save_jpeg_if_changed(MEDIA / "og" / "home.jpg", c.convert("RGB"), quality=86, optimize=True)
+    save_jpeg_if_changed(output, c.convert("RGB"), quality=86, optimize=True)
 
-def og_wechat_thumb(art):
+def og_wechat_thumb(art, output):
     # 300x300 still, used as a share thumbnail in WeChat's in-app browser.
     canvas = Image.new("RGB", (300, 300), PAPER)
     piece = art.copy()
@@ -270,7 +274,7 @@ def og_wechat_thumb(art):
     canvas.paste(piece, (x, y))
     d = ImageDraw.Draw(canvas)
     d.text((24, 262), "It is a studio · Bothell", font=sans(16, True), fill=INK)
-    save_jpeg_if_changed(MEDIA / "og" / "wechat-share-300.jpg", canvas, quality=86, optimize=True)
+    save_jpeg_if_changed(output, canvas, quality=86, optimize=True)
 
 def picture(w, prefix, sizes_attr, eager=False, cls=""):
     webp = ", ".join(f"{prefix}media/works/{w['slug']}-{tw}.webp {tw}w" for tw, _ in w["sizes"])
@@ -288,7 +292,7 @@ def t2(en, zh, tag="span", cls=""):
 def wechat_thumb(prefix=""):
     # WeChat's in-app browser often uses the first reasonably large image in the body
     # as the share thumbnail; keep this 300x300 near the top and not display:none.
-    return (f'<img class="wechat-thumb" src="{prefix}media/og/wechat-share-300.jpg" width="300" height="300" '
+    return (f'<img class="wechat-thumb" src="{prefix}{SHARE_WECHAT}" width="300" height="300" '
             f'alt="{e(STUDIO_EN)} · Bothell">')
 
 def share_buttons(w, prefix):
@@ -802,7 +806,7 @@ def catalog_list_page(kind, ident, title_en, title_zh, intro_en, intro_zh, items
     url = f"{SITE_URL}/{kind}/{ident}/"
     title = f"{title_en} / {title_zh} · {STUDIO_EN}"
     desc = intro_en
-    meta = og_meta(title, desc, url, f"{SITE_URL}/media/og/home.jpg", f"{STUDIO_EN} · Bothell")
+    meta = og_meta(title, desc, url, f"{SITE_URL}/{SHARE_HOME}", f"{STUDIO_EN} · Bothell")
     tiles = "\n".join(tile(w, p) for w in items) or ("<p>" + t2("No consented works to show.", "暂无已获同意展示的作品。") + "</p>")
     return f"""<!doctype html>
 <html lang="en">
@@ -859,6 +863,56 @@ def inject(text, name, block):
         raise SystemExit(f"missing marker gen:{name} in index.html")
     return pat.sub(lambda m: m.group(1) + "\n" + block + "\n" + m.group(3), text)
 
+
+def build_share_cards(hero_art, picks):
+    """Preview JPEG bytes go only in the generated Worker, never in Assets or R2."""
+    import base64, hashlib, tempfile
+    global SHARE_HOME, SHARE_WECHAT
+    if PROD:
+        og_home([art for _, art in picks], MEDIA / "og" / "home.jpg")
+        og_wechat_thumb(hero_art, MEDIA / "og" / "wechat-share-300.jpg")
+        return
+    if SITE_URL != "https://preview.itsastudio.org" or not NOINDEX:
+        raise SystemExit("preview cards require the canonical noindex preview configuration")
+    owners_by_slug = {}
+    for row in CATALOG["works"] + CATALOG.get("lab_sources", []):
+        if row["slug"] in owners_by_slug:
+            raise SystemExit("duplicate work in preview card consent catalog")
+        owners_by_slug[row["slug"]] = row.get("student_code")
+    worker = (ROOT / "src" / "worker.js").read_text(encoding="utf-8")
+    if worker.count(PREVIEW_CARD_MARKER) != 1:
+        raise SystemExit("expected one preview card marker")
+    cards, metadata = {}, {}
+    with tempfile.TemporaryDirectory() as temp:
+        home, wechat = Path(temp) / "home.jpg", Path(temp) / "wechat.jpg"
+        og_home([art for _, art in picks], home)
+        og_wechat_thumb(hero_art, wechat)
+        for kind, path, contributors, dimensions in (
+            ("home", home, picks, (1200, 630)),
+            ("wechat", wechat, picks[:1], (300, 300)),
+        ):
+            owners = {owners_by_slug.get(slug) for slug, _ in contributors}
+            if not owners or any(not student_is_granted(code) or not re.fullmatch(r"S[0-9]+", code)
+                                 for code in owners):
+                raise SystemExit("preview share card has a missing or ungranted contributor")
+            owners = sorted(owners)
+            data = path.read_bytes()
+            # Bind the public path to both the bytes and their exact consent dependency set.
+            digest = hashlib.sha256(json.dumps(owners).encode("ascii") + b"\0" + data).hexdigest()
+            key = f"preview-share/v1/{kind}-{digest}.jpg"
+            cards["/" + key] = {"owners": owners, "jpeg": base64.b64encode(data).decode("ascii")}
+            metadata[key] = {"owners": owners, "w": dimensions[0], "h": dimensions[1]}
+            if kind == "home":
+                SHARE_HOME = key
+            else:
+                SHARE_WECHAT = key
+    PREVIEW_CARD_OUTPUT.mkdir(exist_ok=True)
+    generated = worker.replace(PREVIEW_CARD_MARKER, "const PREVIEW_CARDS = " +
+                               json.dumps(cards, separators=(",", ":")) + ";")
+    (PREVIEW_CARD_OUTPUT / "worker.js").write_text(generated, encoding="utf-8")
+    (PREVIEW_CARD_OUTPUT / "paths.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
+
+
 def main():
     if not PAGES_ONLY:
         for d in ("studio", "ai"):
@@ -870,11 +924,9 @@ def main():
         arts[w["slug"]] = responsive(w)
         if not PAGES_ONLY: og_work(w, arts[w["slug"]])
     hero = LAB_HERO if LAB_HERO is not None else next(w for w in WORKS if w["slug"] == HERO)
-    # Home and WeChat cards always refresh, including --pages-only, so a withdrawn
-    # hero consent cannot leave the old painting in og/home.jpg or wechat-share-300.jpg.
     hero_art = lab_orig(hero) if LAB_HERO is not None else arts[HERO]
-    og_home([hero_art] + [arts[w["slug"]] for w in WORKS if w["slug"] != HERO])
-    og_wechat_thumb(hero_art)
+    picks = ([(HERO, hero_art)] + [(w["slug"], arts[w["slug"]]) for w in WORKS if w["slug"] != HERO])[:3]
+    build_share_cards(hero_art, picks)
     for i, w in enumerate(WORKS):
         d = SITE / "work" / w["slug"]; d.mkdir(parents=True, exist_ok=True)
         (d / "index.html").write_text(work_page(w, i), encoding="utf-8")
@@ -936,14 +988,15 @@ def main():
     idx = SITE / "index.html"; text = idx.read_text(encoding="utf-8")
     home_meta = og_meta(f"{STUDIO_EN} / {STUDIO_ZH} · Kids' art classes in Bothell, WA",
                         "Kids' art classes in Bothell, WA: ages 4-6, 7-10 and 11+, in small groups. See the student portfolio and ask about classes on WeChat.",
-                        f"{SITE_URL}/", f"{SITE_URL}/media/og/home.jpg", f"{STUDIO_EN} · Bothell, with three framed student paintings")
+                        f"{SITE_URL}/", f"{SITE_URL}/{SHARE_HOME}", f"{STUDIO_EN} · Bothell, with three framed student paintings")
     text = inject(text, "og", home_meta)
     gp = SITE / "game" / "index.html"
     if source_is_granted((CATALOG.get("game") or {}).get("from")):
         game_meta = og_meta("Find the fish among the lanterns / 灯笼里找小鱼 · It is a studio",
                             "A little tap game for kids. The hidden fish comes from a student painting; the Lumi remix is labeled AI.",
-                            f"{SITE_URL}/game/", f"{SITE_URL}/media/og/home.jpg", f"{STUDIO_EN} · Bothell")
-        gp.write_text(inject(gp.read_text(encoding="utf-8"), "og", game_meta), encoding="utf-8")
+                            f"{SITE_URL}/game/", f"{SITE_URL}/{SHARE_HOME}", f"{STUDIO_EN} · Bothell")
+        game = inject(gp.read_text(encoding="utf-8"), "og", game_meta)
+        gp.write_text(inject(game, "wechat", wechat_thumb("../")), encoding="utf-8")
     text = inject(text, "wechat", wechat_thumb(""))
     text = inject(text, "hero", hero_block(hero, lab_source=LAB_HERO is not None))
     text = inject(text, "studio-photos", studio_photos_block())
