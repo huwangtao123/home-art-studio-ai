@@ -48,15 +48,50 @@ CATALOG = json.loads((ROOT / "content" / "catalog.json").read_text(encoding="utf
 WORK_BY_SLUG = {w["slug"]: w for w in CATALOG["works"]}
 STUDENTS_BY_CODE = {s["code"]: s for s in CATALOG["students"]}
 
+def save_jpeg_if_changed(path, image, **kwargs):
+    """Write a JPEG only when the bytes change, so --pages-only CI diffs stay clean."""
+    import io
+    path = Path(path)
+    buf = io.BytesIO()
+    image.save(buf, "JPEG", **kwargs)
+    data = buf.getvalue()
+    if path.exists() and path.read_bytes() == data:
+        return False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+    return True
+
+def student_is_granted(code):
+    st = STUDENTS_BY_CODE.get(code or "")
+    return bool(st and st.get("consent_status") == "granted")
+
+def source_is_granted(slug):
+    """Consent for a portfolio work or a lab source painting, via its student."""
+    if not slug:
+        return False
+    for row in CATALOG["works"]:
+        if row["slug"] == slug:
+            return student_is_granted(row.get("student_code"))
+    for row in CATALOG.get("lab_sources") or []:
+        if row["slug"] == slug:
+            return student_is_granted(row.get("student_code"))
+    return False
+
+def granted_lab_works():
+    return [w for w in LAB["works"] if source_is_granted(w["slug"])]
+
 def load_granted_works():
-    """Works come from catalog.json; works.json must have a row for each, and
-    only students with consent_status == 'granted' are included."""
+    """Portfolio works come from catalog.json; works.json must have a row for each,
+    and only students with consent_status == 'granted' are included. Lab sources
+    live in catalog.lab_sources and are not required in works.json."""
     meta = {w["slug"]: w for w in DATA["works"]}
     missing = [slug for slug in meta if slug not in WORK_BY_SLUG]
     if missing:
         raise SystemExit("works.json has no catalog row for: " + ", ".join(missing))
     granted = []
     for row in CATALOG["works"]:
+        if row.get("collection") == "lab":
+            continue
         slug = row["slug"]
         if slug not in meta:
             raise SystemExit(f"catalog work {slug} has no works.json row")
@@ -188,7 +223,7 @@ def og_home(arts):
     d.text((64, 384), "Bothell 儿童艺术课 · 小班教学", font=sans(28), fill=INK)
     d.text((64, 470), "Ages 4-6 · 7-10 · 11+   See the student portfolio", font=sans(22), fill=MUTE)
     d.text((64, 504), "4-6 岁 · 7-10 岁 · 11 岁以上   学生作品集", font=sans(22), fill=MUTE)
-    c.convert("RGB").save(SITE / "og" / "home.jpg", "JPEG", quality=86, optimize=True)
+    save_jpeg_if_changed(SITE / "og" / "home.jpg", c.convert("RGB"), quality=86, optimize=True)
 
 def og_wechat_thumb(art):
     # 300x300 still, used as a share thumbnail in WeChat's in-app browser.
@@ -200,7 +235,7 @@ def og_wechat_thumb(art):
     canvas.paste(piece, (x, y))
     d = ImageDraw.Draw(canvas)
     d.text((24, 262), "It is a studio · Bothell", font=sans(16, True), fill=INK)
-    canvas.save(SITE / "og" / "wechat-share-300.jpg", "JPEG", quality=86, optimize=True)
+    save_jpeg_if_changed(SITE / "og" / "wechat-share-300.jpg", canvas, quality=86, optimize=True)
 
 def picture(w, prefix, sizes_attr, eager=False, cls=""):
     webp = ", ".join(f"{prefix}assets/works/{w['slug']}-{tw}.webp {tw}w" for tw, _ in w["sizes"])
@@ -550,8 +585,87 @@ def lab_pick(i, w):
             f'<img data-src="assets/ai/orig-{w["slug"]}-640.webp" width="{w["w"]}" height="{w["h"]}" alt="" decoding="async">'
             f'{t2(w["title_en"], w["title_zh"], cls="lab-pick-name")}</button>')
 
+
+def prune_ungranted_lab_assets(kept_remix_names):
+    """Remove remix pages/cards, AI stills, the character sheet and the clip
+    when their source painting is not granted."""
+    ai = SITE / "assets" / "ai"
+    if not ai.exists():
+        return
+    granted_slugs = {w["slug"] for w in granted_lab_works()}
+    # orig-<slug>-* for denied lab sources
+    for w in LAB["works"]:
+        if w["slug"] in granted_slugs:
+            continue
+        for f in ai.glob(f"orig-{w['slug']}-*"):
+            f.unlink()
+        for r in w["remixes"]:
+            for f in ai.glob(f"{r['name']}*"):
+                f.unlink()
+            og = SITE / "og" / f"remix-{r['name']}.jpg"
+            if og.exists():
+                og.unlink()
+    ch = LAB["character"]
+    if not source_is_granted(ch.get("from")):
+        for f in ai.glob(f"{ch['name']}*"):
+            f.unlink()
+    clip = LAB["clip"]
+    # The clip is assembled from the character's source painting.
+    if not source_is_granted(ch.get("from")):
+        for name in (clip.get("file"), clip.get("poster")):
+            if name:
+                f = ai / name
+                if f.exists():
+                    f.unlink()
+
+
+def write_game():
+    """Build or stub the find-the-fish game. The board and fish come from
+    Mid-Autumn lanterns; hide the game when that student is not granted."""
+    from_slug = (CATALOG.get("game") or {}).get("from") or ""
+    game_dir = SITE / "game"
+    if source_is_granted(from_slug):
+        return
+    # Fallback page with no painting assets.
+    html = f"""<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Game unavailable · {STUDIO_EN}</title>
+  {('<meta name="robots" content="noindex, nofollow">' if NOINDEX else '')}
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body class="game-page">
+  <main style="padding:2rem 1.2rem;max-width:40rem;margin:0 auto">
+    <p><a class="back-link" href="../index.html">{t2("Back to It is a studio", "返回一个工作室")}</a></p>
+    <h1>{t2("This game is not available.", "这个小游戏暂时不可用。")}</h1>
+  </main>
+  <script src="../js/i18n.js"></script>
+</body>
+</html>
+"""
+    # If the current build is a preview with noindex already handled by og inject,
+    # still keep this stub index. Don't leave painting files linked.
+    if game_dir.exists():
+        (game_dir / "index.html").write_text(html, encoding="utf-8")
+        for f in [game_dir / "board-bg.jpg", game_dir / "lumi.webp"]:
+            if f.exists():
+                f.unlink()
+        sprites = game_dir / "sprites"
+        if sprites.exists():
+            import shutil
+            shutil.rmtree(sprites)
+
+
 def ailab_block():
-    works = LAB["works"]; ch = LAB["character"]; clip = LAB["clip"]
+    works = granted_lab_works(); ch = LAB["character"]; clip = LAB["clip"]
+    if not works:
+        return "<!-- AI lab omitted: no granted source paintings -->\n"
+    show_character = source_is_granted(ch.get("from"))
+    show_clip = show_character  # clip is built from the same source as the character
+    show_game = source_is_granted((CATALOG.get("game") or {}).get("from"))
     data = {"works": []}
     for w in works:
         data["works"].append({"slug": w["slug"], "en": w["title_en"], "zh": w["title_zh"], "w": w["w"], "h": w["h"],
@@ -562,8 +676,39 @@ def ailab_block():
     picks = "".join(lab_pick(i, w) for i, w in enumerate(works))
     chips = "".join(f'<button type="button" class="lab-style{" is-on" if j == 0 else ""}" data-idx="{j}" aria-pressed="{"true" if j == 0 else "false"}">{t2(r["en"], r["zh"])}</button>' for j, r in enumerate(w0["remixes"]))
     links = " · ".join(f'<a href="remix/{r["name"]}/">{t2(r["en"], r["zh"])}</a>' for w in works for r in w["remixes"])
-    cw, chh = Image.open(SITE / "assets" / "ai" / f"{ch['name']}.jpg").size
-    payload = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+    payload = json.dumps(data, ensure_ascii=False).replace("</", r"<\/")
+    lab_more = ""
+    if show_character or show_clip:
+        parts = ['<div class="lab-more">']
+        if show_character:
+            cw, chh = Image.open(SITE / "assets" / "ai" / f"{ch['name']}.jpg").size
+            parts.append(
+                f'<figure class="lab-card">'
+                f'<img data-src="assets/ai/{ch["name"]}-640.webp" data-srcset="assets/ai/{ch["name"]}-640.webp 640w, assets/ai/{ch["name"]}.jpg {cw}w" sizes="(min-width: 900px) 460px, 92vw" width="{cw}" height="{chh}" alt="{e(ch["alt_en"])}" data-alt-en="{e(ch["alt_en"])}" data-alt-zh="{e(ch["alt_zh"])}" decoding="async">'
+                f'<figcaption><p class="lab-step-t"><span class="lab-n">4</span>{t2("Meet " + ch["name_en"] + " / " + ch["name_zh"], "认识" + ch["name_zh"] + " / " + ch["name_en"])}</p>'
+                f'<p class="lab-cap">{t2(ch["intro_en"], ch["intro_zh"])}</p>'
+                f'<p class="lab-ai-line"><span class="tag tag-ai">AI</span> {AI_LABEL}</p></figcaption></figure>'
+            )
+        if show_clip:
+            parts.append(
+                f'<figure class="lab-card">'
+                f'<video class="lab-video" muted playsinline webkit-playsinline="true" loop preload="none" controls data-lab-poster="assets/ai/{clip["poster"]}" width="1280" height="720">'
+                f'<source data-src="assets/ai/{clip["file"]}" type="video/mp4"></video>'
+                f'<figcaption><p class="lab-step-t"><span class="lab-n">5</span>{t2("A 10-second clip to send to family", "一段 10 秒小片，发给家人")}</p>'
+                f'<p class="lab-cap">{t2("From the original painting to three AI looks and the new character. Labeled as an AI remix of a student painting.", "从原作到三种 AI 风格，再到新角色。已标明这是学生作品的 AI 再创作。")}</p>'
+                f'<p class="lab-ai-line"><span class="tag tag-ai">AI</span> {AI_LABEL}</p></figcaption></figure>'
+            )
+        parts.append("</div>")
+        lab_more = "".join(parts)
+    lab_play = ""
+    if show_game:
+        lab_play = (
+            '<div class="lab-play"><a class="btn-solid" href="game/">'
+            + t2("Play the find-the-fish game", "玩「找小鱼」小游戏")
+            + '</a><p class="lab-cap">'
+            + t2("A tap game for kids, with a fish from a student painting.", "给孩子的点点小游戏，小鱼来自学生作品。")
+            + "</p></div>"
+        )
     return f"""<section id="ai" class="ailab" data-chapter-key="chapterWeek1" aria-labelledby="ailab-title">
       <div class="ailab-in">
         <header class="ailab-head">
@@ -596,24 +741,8 @@ def ailab_block():
             <div class="lab-share"><p class="lab-step-t"><span class="lab-n">3</span>{t2("Share or save this remix", "分享或保存这张")}</p>
               {remix_share(w0, r0, "")}</div>
           </div>
-          <div class="lab-more">
-            <figure class="lab-card">
-              <img data-src="assets/ai/{ch['name']}-640.webp" data-srcset="assets/ai/{ch['name']}-640.webp 640w, assets/ai/{ch['name']}.jpg {cw}w" sizes="(min-width: 900px) 460px, 92vw" width="{cw}" height="{chh}" alt="{e(ch['alt_en'])}" data-alt-en="{e(ch['alt_en'])}" data-alt-zh="{e(ch['alt_zh'])}" decoding="async">
-              <figcaption><p class="lab-step-t"><span class="lab-n">4</span>{t2("Meet " + ch["name_en"] + " / " + ch["name_zh"], "认识" + ch["name_zh"] + " / " + ch["name_en"])}</p>
-                <p class="lab-cap">{t2(ch["intro_en"], ch["intro_zh"])}</p>
-                <p class="lab-ai-line"><span class="tag tag-ai">AI</span> {AI_LABEL}</p></figcaption>
-            </figure>
-            <figure class="lab-card">
-              <video class="lab-video" muted playsinline webkit-playsinline="true" loop preload="none" controls data-lab-poster="assets/ai/{clip['poster']}" width="1280" height="720">
-                <source data-src="assets/ai/{clip['file']}" type="video/mp4">
-              </video>
-              <figcaption><p class="lab-step-t"><span class="lab-n">5</span>{t2("A 10-second clip to send to family", "一段 10 秒小片，发给家人")}</p>
-                <p class="lab-cap">{t2("From the original painting to three AI looks and the new character. Labeled as an AI remix of a student painting.", "从原作到三种 AI 风格，再到新角色。已标明这是学生作品的 AI 再创作。")}</p>
-                <p class="lab-ai-line"><span class="tag tag-ai">AI</span> {AI_LABEL}</p></figcaption>
-            </figure>
-          </div>
-          <div class="lab-play"><a class="btn-solid" href="game/">{t2("Play the find-the-fish game", "玩「找小鱼」小游戏")}</a>
-            <p class="lab-cap">{t2("A tap game for kids, with a fish from a student painting.", "给孩子的点点小游戏，小鱼来自学生作品。")}</p></div>
+          {lab_more}
+          {lab_play}
           <p class="lab-links">{t2("All remix pages:", "全部再创作页面：")} {links}</p>
         </div>
       </div>
@@ -688,32 +817,28 @@ def main():
         arts[w["slug"]] = responsive(w)
         if not PAGES_ONLY: og_work(w, arts[w["slug"]])
     hero = next(w for w in WORKS if w["slug"] == HERO)
-    if not PAGES_ONLY:
-        og_home([arts[HERO]] + [arts[w["slug"]] for w in WORKS if w["slug"] != HERO])
-        og_wechat_thumb(arts[HERO])
+    # Home and WeChat cards always refresh, including --pages-only, so a withdrawn
+    # hero consent cannot leave the old painting in og/home.jpg or wechat-share-300.jpg.
+    og_home([arts[HERO]] + [arts[w["slug"]] for w in WORKS if w["slug"] != HERO])
+    og_wechat_thumb(arts[HERO])
     for i, w in enumerate(WORKS):
         d = SITE / "work" / w["slug"]; d.mkdir(parents=True, exist_ok=True)
         (d / "index.html").write_text(work_page(w, i), encoding="utf-8")
     prune("work", {w["slug"] for w in WORKS})
     live = {w["slug"] for w in WORKS}
-    lab_sources = set()
-    for lab in LAB["works"]:
-        lab_sources.add(lab["slug"] + "-source")
     for f in (SITE / "assets" / "works").glob("*"):
-        stem = f.name.rsplit(".", 1)[0]
-        prefix = stem.rsplit("-", 1)[0]
-        if stem.endswith("-source"):
-            # keep lab source paintings; drop portfolio sources that are not granted
-            if prefix not in live and stem not in lab_sources:
-                f.unlink()
+        # Full-resolution sources live in content/sources/, never in site/
+        if "-source." in f.name:
+            f.unlink()
             continue
+        prefix = f.name.rsplit(".", 1)[0].rsplit("-", 1)[0]
         if prefix not in live:
             f.unlink()
     for f in (SITE / "og").glob("*.jpg"):
         if f.stem not in {"home", "wechat-share-300"} and not f.stem.startswith("remix-") and f.stem not in live:
             f.unlink()
     names = set()
-    for w in LAB["works"]:
+    for w in granted_lab_works():
         orig = lab_orig(w)
         for r in w["remixes"]:
             names.add(r["name"])
@@ -721,6 +846,8 @@ def main():
             d = SITE / "remix" / r["name"]; d.mkdir(parents=True, exist_ok=True)
             (d / "index.html").write_text(remix_page(w, r, w["remixes"]), encoding="utf-8")
     prune("remix", names)
+    prune_ungranted_lab_assets(names)
+    write_game()
     by_student = {}
     for w in WORKS:
         code, _ = catalog_meta(w)
@@ -758,10 +885,11 @@ def main():
                         f"{SITE_URL}/", f"{SITE_URL}/og/home.jpg", f"{STUDIO_EN} · Bothell, with three framed student paintings")
     text = inject(text, "og", home_meta)
     gp = SITE / "game" / "index.html"
-    game_meta = og_meta("Find the fish among the lanterns / 灯笼里找小鱼 · It is a studio",
-                        "A little tap game for kids. The hidden fish comes from a student painting; the Lumi remix is labeled AI.",
-                        f"{SITE_URL}/game/", f"{SITE_URL}/og/home.jpg", f"{STUDIO_EN} · Bothell")
-    gp.write_text(inject(gp.read_text(encoding="utf-8"), "og", game_meta), encoding="utf-8")
+    if source_is_granted((CATALOG.get("game") or {}).get("from")):
+        game_meta = og_meta("Find the fish among the lanterns / 灯笼里找小鱼 · It is a studio",
+                            "A little tap game for kids. The hidden fish comes from a student painting; the Lumi remix is labeled AI.",
+                            f"{SITE_URL}/game/", f"{SITE_URL}/og/home.jpg", f"{STUDIO_EN} · Bothell")
+        gp.write_text(inject(gp.read_text(encoding="utf-8"), "og", game_meta), encoding="utf-8")
     text = inject(text, "wechat", wechat_thumb(""))
     text = inject(text, "hero", hero_block(hero))
     text = inject(text, "studio-photos", studio_photos_block())
@@ -771,7 +899,7 @@ def main():
     text = inject(text, "ailab", ailab_block())
     text = inject(text, "feedback", feedback_block("home", "", only={"home", "ai-lab", "portfolio", "studio", "game", "other"}))
     idx.write_text(text, encoding="utf-8")
-    print(f"built {len(WORKS)} works; SITE_URL={SITE_URL}")
+    print(f"built {len(WORKS)} works; hero={HERO}; SITE_URL={SITE_URL}")
 
 if __name__ == "__main__":
     main()

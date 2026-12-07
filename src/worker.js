@@ -3,14 +3,16 @@
 //   GET  /api/feedback/status   { enabled: true } only when the DB binding exists
 //   GET  /api/feedback/summary  totals + recent comments; needs "Authorization: Bearer <FEEDBACK_READ_TOKEN>"
 //   GET  /api/catalog/status|works|students|classes  public catalog (consent-filtered)
-// Other /api/* paths return 404 JSON. Without a DB binding (production, for now) POST/summary
-// answer 503 and status returns { enabled: false }, so the on-page form stays hidden.
+// Other /api/* paths return 404 JSON. The D1 binding is attached to both the preview
+// Worker and the production Worker. Without a DB binding, POST/summary answer 503 and
+// status returns { enabled: false }, so the on-page form stays hidden.
 // Privacy: no names, emails or raw IPs are stored. The client IP is only used as a salted SHA-256
 // (salt = secret FEEDBACK_SALT) for a per-visitor rate limit, kept at most 24 hours, then nulled;
 // emails and phone numbers typed into a comment are replaced with [removed] before storage.
-// A preview-only scheduled cron (and the same cleanup on insert) clears stale ip_hash values
+// A scheduled cron (and the same cleanup on insert) clears stale ip_hash values
 // and deletes rows older than 180 days. There is also a global cap of 500 new rows per 24 hours.
-// The D1 binding and cron are attached to the preview Worker only for now.
+// Full-resolution source paintings live in content/sources/ and are not published.
+// Requests for *-source.jpg (or .jpeg/.png/.webp) and for /originals/ return 404.
 // Content-Type is also set here by file extension so a mis-typed
 // assets upload cannot serve HTML, CSS, JS, or media as octet-stream.
 const TYPES = {
@@ -335,11 +337,13 @@ export default {
     }
     // Future-proof: raw / original keys must never be served, even if an
     // R2 binding is added later. Public paintings live under /assets/.
+    const leaf = (url.pathname.split("/").pop() || "").toLowerCase();
     if (
       url.pathname === "/originals" ||
       url.pathname.startsWith("/originals/") ||
       url.pathname === "/media/originals" ||
-      url.pathname.startsWith("/media/originals/")
+      url.pathname.startsWith("/media/originals/") ||
+      /.+-source\.(jpe?g|png|webp)$/.test(leaf)
     ) {
       return new Response("Not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
     }

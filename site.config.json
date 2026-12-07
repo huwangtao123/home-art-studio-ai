@@ -1,5 +1,5 @@
 {
   "SITE_URL": "https://preview.itsastudio.org",
-  "_note": "This branch is built for the PREVIEW host only. SITE_URL is https://preview.itsastudio.org with NOINDEX true. Do not deploy this build to the production Worker. At merge, switch SITE_URL to https://itsastudio.org and set NOINDEX false, then rebuild.",
+  "_note": "This file is the PREVIEW config (SITE_URL https://preview.itsastudio.org, NOINDEX true). Production values live in site.config.prod.json. Pass --prod to scripts/build_works.py and scripts/check_links.py to load that file. Do not hand-edit these files to switch hosts, and do not deploy a preview-config build to the production Worker.",
   "NOINDEX": true
 }

@@ -1,7 +1,22 @@
 #!/usr/bin/env python3
-"""Flip one student to denied in a temp copy, rebuild, and expect zero references to that slug."""
+"""Consent is applied at build time, including home/WeChat OG cards and AI lab sources.
+
+Two cases, each in its own temp copy of the tree:
+
+  1. Hero: flip student S01 (purple-cat-on-turquoise, the configured hero) to
+     denied, then rebuild with --pages-only. That flag must still regenerate
+     og/home.jpg and og/wechat-share-300.jpg. Both image hashes must change,
+     the hero must fall back to a granted work (portrait-with-glasses / S02),
+     and the denied slug must be gone from site/.
+
+  2. Lab: flip student S10 (three-cats-on-pink) to denied, then rebuild with
+     --pages-only. The lab source, its remixes, the Hoodie character sheet and
+     the clip must be gone. The other lab painting (calico-cat-on-coral / S11)
+     may remain.
+"""
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 import subprocess
@@ -10,68 +25,177 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-# Use a work that is also the default hero so we also cover hero/WeChat fallback.
-SLUG = "purple-cat-on-turquoise"
-CODE = "S01"
+
+HERO_SLUG = "purple-cat-on-turquoise"
+HERO_CODE = "S01"
+HERO_FALLBACK = "portrait-with-glasses"
+
+LAB_SLUG = "three-cats-on-pink"
+LAB_CODE = "S10"
+LAB_FORBIDDEN = (
+    "three-cats-on-pink",
+    "three-cats-gouache",
+    "three-cats-clay",
+    "three-cats-riso",
+    "hood-cat-sheet",
+    "hood-cat-clip",
+    "orig-three-cats",
+)
+LAB_ALLOWED = "calico-cat-on-coral"
+
+OG_HOME = Path("site/og/home.jpg")
+OG_WECHAT = Path("site/og/wechat-share-300.jpg")
 
 
-def collect_hits(site: Path, slug: str) -> list[str]:
+def collect_hits(site: Path, needles: tuple[str, ...] | list[str] | str) -> list[str]:
+    if isinstance(needles, str):
+        needles = (needles,)
     hits = []
     for p in site.rglob("*"):
         if not p.is_file():
             continue
+        rel = str(p.relative_to(site))
         if p.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp", ".gif", ".mp4", ".woff", ".woff2", ".ico"}:
-            if slug in p.name:
-                hits.append(f"file: {p.relative_to(site)}")
+            if any(n in p.name for n in needles):
+                hits.append(f"file: {rel}")
             continue
         try:
             text = p.read_text(encoding="utf-8")
         except UnicodeDecodeError:
             continue
-        if slug in text:
-            hits.append(f"text: {p.relative_to(site)}")
+        for n in needles:
+            if n in text:
+                hits.append(f"text: {rel} ({n})")
+                break
     return hits
 
 
-def main() -> int:
+def sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def copy_tree() -> Path:
     tmp = Path(tempfile.mkdtemp(prefix="consent-build-"))
+    dest = tmp / "site-src"
+    ignore = shutil.ignore_patterns(".git", "preview", "__pycache__", "node_modules", ".cache")
+    shutil.copytree(ROOT, dest, ignore=ignore, symlinks=True)
+    return dest
+
+
+def deny_student(dest: Path, code: str) -> None:
+    catalog_path = dest / "content" / "catalog.json"
+    catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+    found = False
+    for st in catalog["students"]:
+        if st["code"] == code:
+            st["consent_status"] = "denied"
+            found = True
+    if not found:
+        raise SystemExit(f"student {code} not in catalog")
+    catalog_path.write_text(json.dumps(catalog, indent=2) + "\n", encoding="utf-8")
+
+
+def rebuild(dest: Path) -> subprocess.CompletedProcess:
+    cmd = [sys.executable, str(dest / "scripts" / "build_works.py"), "--root", str(dest), "--pages-only"]
+    return subprocess.run(cmd, capture_output=True, text=True)
+
+
+def case_hero() -> str:
+    dest = copy_tree()
+    tmp = dest.parent
     try:
-        dest = tmp / "site-src"
-        ignore = shutil.ignore_patterns(".git", "preview", "__pycache__", "node_modules", ".cache")
-        shutil.copytree(ROOT, dest, ignore=ignore, symlinks=True)
-        catalog_path = dest / "content" / "catalog.json"
-        catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
-        found = False
-        for st in catalog["students"]:
-            if st["code"] == CODE:
-                st["consent_status"] = "denied"
-                found = True
-        if not found:
-            print(f"student {CODE} not in catalog", file=sys.stderr)
-            return 1
-        catalog_path.write_text(json.dumps(catalog, indent=2) + "\n", encoding="utf-8")
-        cmd = [sys.executable, str(dest / "scripts" / "build_works.py"), "--root", str(dest), "--pages-only"]
-        r = subprocess.run(cmd, capture_output=True, text=True)
+        home_before = dest / OG_HOME
+        wechat_before = dest / OG_WECHAT
+        if not home_before.exists() or not wechat_before.exists():
+            return "missing og/home.jpg or og/wechat-share-300.jpg in the copied tree"
+        hash_home_0 = sha256(home_before)
+        hash_wechat_0 = sha256(wechat_before)
+        deny_student(dest, HERO_CODE)
+        r = rebuild(dest)
         if r.returncode != 0:
             sys.stderr.write(r.stdout + r.stderr)
-            print("rebuild failed", file=sys.stderr)
-            return 1
-        # The configured hero should have been replaced.
-        if SLUG in (r.stdout + r.stderr) and "is not granted; using" not in (r.stdout + r.stderr):
-            # still ok as long as files are clean
-            pass
-        hits = collect_hits(dest / "site", SLUG)
-        # Also the student page must be gone
-        if (dest / "site" / "student" / CODE / "index.html").exists():
-            hits.append(f"student page still exists: student/{CODE}/index.html")
+            return "hero rebuild failed"
+        log = r.stdout + r.stderr
+        if f"hero {HERO_SLUG} is not granted; using {HERO_FALLBACK}" not in log:
+            return (
+                "hero did not fall back to a granted work; expected "
+                f"'hero {HERO_SLUG} is not granted; using {HERO_FALLBACK}' in build output:\n{log}"
+            )
+        if f"hero={HERO_FALLBACK}" not in r.stdout:
+            return f"build did not report hero={HERO_FALLBACK}:\n{log}"
+        home_after = dest / OG_HOME
+        wechat_after = dest / OG_WECHAT
+        if not home_after.exists() or not wechat_after.exists():
+            return "og/home.jpg or og/wechat-share-300.jpg missing after rebuild"
+        hash_home_1 = sha256(home_after)
+        hash_wechat_1 = sha256(wechat_after)
+        if hash_home_0 == hash_home_1:
+            return f"og/home.jpg hash did not change after withdrawing {HERO_CODE} ({hash_home_0})"
+        if hash_wechat_0 == hash_wechat_1:
+            return f"og/wechat-share-300.jpg hash did not change after withdrawing {HERO_CODE} ({hash_wechat_0})"
+        hits = collect_hits(dest / "site", HERO_SLUG)
+        if (dest / "site" / "student" / HERO_CODE / "index.html").exists():
+            hits.append(f"student page still exists: student/{HERO_CODE}/index.html")
+        # The fallback work must actually appear as the hero.
+        index = (dest / "site" / "index.html").read_text(encoding="utf-8")
+        if HERO_FALLBACK not in index:
+            hits.append(f"fallback work {HERO_FALLBACK} not referenced on the home page")
+        if HERO_SLUG in index:
+            hits.append("denied hero slug still in index.html")
         if hits:
-            print("unexpected references to denied work:")
-            print("\n".join(hits))
-            return 1
-        print(f"ok: flipped {CODE} to denied, rebuilt, zero references to {SLUG}")
-        return 0
+            return "unexpected references to denied hero work:\n" + "\n".join(hits)
+        return (
+            f"ok: flipped {HERO_CODE} to denied, --pages-only regenerated share cards "
+            f"(home {hash_home_0[:12]}→{hash_home_1[:12]}, "
+            f"wechat {hash_wechat_0[:12]}→{hash_wechat_1[:12]}), "
+            f"hero fell back to {HERO_FALLBACK}, zero references to {HERO_SLUG}"
+        )
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+def case_lab() -> str:
+    dest = copy_tree()
+    tmp = dest.parent
+    try:
+        deny_student(dest, LAB_CODE)
+        r = rebuild(dest)
+        if r.returncode != 0:
+            sys.stderr.write(r.stdout + r.stderr)
+            return "lab rebuild failed"
+        hits = collect_hits(dest / "site", LAB_FORBIDDEN)
+        # Character / clip pages or files should be gone; calico may remain.
+        site = dest / "site"
+        if (site / "remix" / "three-cats-gouache" / "index.html").exists():
+            hits.append("remix page still exists: remix/three-cats-gouache/index.html")
+        index = (site / "index.html").read_text(encoding="utf-8")
+        if LAB_ALLOWED not in index and not (site / "assets" / "ai" / "orig-calico-cat-on-coral-640.jpg").exists():
+            hits.append(f"granted lab source {LAB_ALLOWED} was incorrectly removed")
+        if hits:
+            return "unexpected references to denied lab source:\n" + "\n".join(hits)
+        return (
+            f"ok: flipped {LAB_CODE} to denied, zero references to {LAB_SLUG} "
+            f"or its remixes/character/clip; {LAB_ALLOWED} remains"
+        )
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def main() -> int:
+    results = []
+    errors = []
+    for name, fn in (("hero", case_hero), ("lab", case_lab)):
+        msg = fn()
+        if msg.startswith("ok:"):
+            print(f"[{name}] {msg}")
+            results.append(msg)
+        else:
+            print(f"[{name}] FAIL: {msg}", file=sys.stderr)
+            errors.append(msg)
+    if errors:
+        return 1
+    print("ok: consent build covers hero OG cards and one lab source")
+    return 0
 
 
 if __name__ == "__main__":

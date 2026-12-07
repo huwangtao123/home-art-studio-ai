@@ -123,9 +123,27 @@ for w in works:
     if not (site / "og" / f"{w['slug']}.jpg").exists():
         bad.append(f"works.json: no share card for {w['slug']}")
 
+catalog = json.loads((root / "content" / "catalog.json").read_text(encoding="utf-8"))
+students_by_code = {s["code"]: s for s in catalog["students"]}
+lab_by_slug = {row["slug"]: row for row in catalog.get("lab_sources") or []}
+portfolio_slugs = {row["slug"] for row in catalog.get("works") or []}
+
+def source_is_granted(slug):
+    row = lab_by_slug.get(slug)
+    if not row:
+        row = next((w for w in catalog.get("works") or [] if w["slug"] == slug), None)
+    if not row:
+        return False
+    st = students_by_code.get(row.get("student_code"))
+    return bool(st and st.get("consent_status") == "granted")
+
 lab = json.loads((root / "content" / "ai-lab.json").read_text(encoding="utf-8"))
-remixes = [r for w in lab["works"] for r in w["remixes"]]
 for w in lab["works"]:
+    if w["slug"] not in lab_by_slug and w["slug"] not in portfolio_slugs:
+        bad.append(f"ai-lab.json: {w['slug']} has no catalog lab_sources or works row")
+lab_works = [w for w in lab["works"] if source_is_granted(w["slug"])]
+remixes = [r for w in lab_works for r in w["remixes"]]
+for w in lab_works:
     for f in (f"assets/ai/orig-{w['slug']}-640.jpg", f"assets/ai/orig-{w['slug']}-640.webp", f"assets/ai/orig-{w['slug']}-1024.jpg"):
         total += 1
         if not (site / f).exists(): bad.append(f"ai-lab.json: missing {f}")
@@ -136,9 +154,15 @@ for r in remixes:
         total += 1
         if not (site / f).exists(): bad.append(f"ai-lab.json: missing {f}")
 c = lab["character"]; v = lab["clip"]
-for f in (f"assets/ai/{c['name']}.jpg", f"assets/ai/{c['name']}-640.webp", f"assets/ai/{v['file']}", f"assets/ai/{v['poster']}"):
-    total += 1
-    if not (site / f).exists(): bad.append(f"ai-lab.json: missing {f}")
+if source_is_granted(c.get("from")):
+    for f in (f"assets/ai/{c['name']}.jpg", f"assets/ai/{c['name']}-640.webp", f"assets/ai/{v['file']}", f"assets/ai/{v['poster']}"):
+        total += 1
+        if not (site / f).exists(): bad.append(f"ai-lab.json: missing {f}")
+
+# Full-resolution sources belong in content/sources/, never in the published tree.
+for f in site.rglob("*"):
+    if f.is_file() and "-source." in f.name:
+        bad.append(f"published full-resolution source: {f.relative_to(site)}")
 
 if PROD:
     if SITE_URL != "https://itsastudio.org":

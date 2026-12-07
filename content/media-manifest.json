@@ -8,109 +8,109 @@
       "slug": "purple-cat-on-turquoise",
       "student_code": "S01",
       "class_slug": "unassigned",
-      "asset_path": "site/assets/works/purple-cat-on-turquoise-source.jpg",
+      "asset_path": "content/sources/purple-cat-on-turquoise.jpg",
       "public_prefix": "public/works/purple-cat-on-turquoise",
       "originals_prefix": "originals/works/purple-cat-on-turquoise",
       "ai_remix": false,
       "note": "Served from site/assets until R2 is enabled. originals/ must never be served.",
       "public_url": "/assets/works/purple-cat-on-turquoise-640.jpg",
-      "source_path": "site/assets/works/purple-cat-on-turquoise-source.jpg"
+      "source_path": "content/sources/purple-cat-on-turquoise.jpg"
     },
     {
       "slug": "portrait-with-glasses",
       "student_code": "S02",
       "class_slug": "unassigned",
-      "asset_path": "site/assets/works/portrait-with-glasses-source.jpg",
+      "asset_path": "content/sources/portrait-with-glasses.jpg",
       "public_prefix": "public/works/portrait-with-glasses",
       "originals_prefix": "originals/works/portrait-with-glasses",
       "ai_remix": false,
       "note": "Served from site/assets until R2 is enabled. originals/ must never be served.",
       "public_url": "/assets/works/portrait-with-glasses-640.jpg",
-      "source_path": "site/assets/works/portrait-with-glasses-source.jpg"
+      "source_path": "content/sources/portrait-with-glasses.jpg"
     },
     {
       "slug": "love-mom-portrait",
       "student_code": "S03",
       "class_slug": "unassigned",
-      "asset_path": "site/assets/works/love-mom-portrait-source.jpg",
+      "asset_path": "content/sources/love-mom-portrait.jpg",
       "public_prefix": "public/works/love-mom-portrait",
       "originals_prefix": "originals/works/love-mom-portrait",
       "ai_remix": false,
       "note": "Served from site/assets until R2 is enabled. originals/ must never be served.",
       "public_url": "/assets/works/love-mom-portrait-640.jpg",
-      "source_path": "site/assets/works/love-mom-portrait-source.jpg"
+      "source_path": "content/sources/love-mom-portrait.jpg"
     },
     {
       "slug": "mothers-day-portrait",
       "student_code": "S04",
       "class_slug": "unassigned",
-      "asset_path": "site/assets/works/mothers-day-portrait-source.jpg",
+      "asset_path": "content/sources/mothers-day-portrait.jpg",
       "public_prefix": "public/works/mothers-day-portrait",
       "originals_prefix": "originals/works/mothers-day-portrait",
       "ai_remix": false,
       "note": "Served from site/assets until R2 is enabled. originals/ must never be served.",
       "public_url": "/assets/works/mothers-day-portrait-640.jpg",
-      "source_path": "site/assets/works/mothers-day-portrait-source.jpg"
+      "source_path": "content/sources/mothers-day-portrait.jpg"
     },
     {
       "slug": "red-sofa",
       "student_code": "S05",
       "class_slug": "unassigned",
-      "asset_path": "site/assets/works/red-sofa-source.jpg",
+      "asset_path": "content/sources/red-sofa.jpg",
       "public_prefix": "public/works/red-sofa",
       "originals_prefix": "originals/works/red-sofa",
       "ai_remix": false,
       "note": "Served from site/assets until R2 is enabled. originals/ must never be served.",
       "public_url": "/assets/works/red-sofa-640.jpg",
-      "source_path": "site/assets/works/red-sofa-source.jpg"
+      "source_path": "content/sources/red-sofa.jpg"
     },
     {
       "slug": "mid-autumn-lanterns",
       "student_code": "S06",
       "class_slug": "unassigned",
-      "asset_path": "site/assets/works/mid-autumn-lanterns-source.jpg",
+      "asset_path": "content/sources/mid-autumn-lanterns.jpg",
       "public_prefix": "public/works/mid-autumn-lanterns",
       "originals_prefix": "originals/works/mid-autumn-lanterns",
       "ai_remix": false,
       "note": "Served from site/assets until R2 is enabled. originals/ must never be served.",
       "public_url": "/assets/works/mid-autumn-lanterns-640.jpg",
-      "source_path": "site/assets/works/mid-autumn-lanterns-source.jpg"
+      "source_path": "content/sources/mid-autumn-lanterns.jpg"
     },
     {
       "slug": "bow-bedroom",
       "student_code": "S07",
       "class_slug": "unassigned",
-      "asset_path": "site/assets/works/bow-bedroom-source.jpg",
+      "asset_path": "content/sources/bow-bedroom.jpg",
       "public_prefix": "public/works/bow-bedroom",
       "originals_prefix": "originals/works/bow-bedroom",
       "ai_remix": false,
       "note": "Served from site/assets until R2 is enabled. originals/ must never be served.",
       "public_url": "/assets/works/bow-bedroom-640.jpg",
-      "source_path": "site/assets/works/bow-bedroom-source.jpg"
+      "source_path": "content/sources/bow-bedroom.jpg"
     },
     {
       "slug": "living-room",
       "student_code": "S08",
       "class_slug": "unassigned",
-      "asset_path": "site/assets/works/living-room-source.jpg",
+      "asset_path": "content/sources/living-room.jpg",
       "public_prefix": "public/works/living-room",
       "originals_prefix": "originals/works/living-room",
       "ai_remix": false,
       "note": "Served from site/assets until R2 is enabled. originals/ must never be served.",
       "public_url": "/assets/works/living-room-640.jpg",
-      "source_path": "site/assets/works/living-room-source.jpg"
+      "source_path": "content/sources/living-room.jpg"
     },
     {
       "slug": "night-cafe-study",
       "student_code": "S09",
       "class_slug": "unassigned",
-      "asset_path": "site/assets/works/night-cafe-study-source.jpg",
+      "asset_path": "content/sources/night-cafe-study.jpg",
       "public_prefix": "public/works/night-cafe-study",
       "originals_prefix": "originals/works/night-cafe-study",
       "ai_remix": false,
       "note": "Served from site/assets until R2 is enabled. originals/ must never be served.",
       "public_url": "/assets/works/night-cafe-study-640.jpg",
-      "source_path": "site/assets/works/night-cafe-study-source.jpg"
+      "source_path": "content/sources/night-cafe-study.jpg"
     }
   ]
 }
