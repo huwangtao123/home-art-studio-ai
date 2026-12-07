@@ -25,6 +25,8 @@ DATA = json.loads((ROOT / "content" / "works.json").read_text())
 LAB = json.loads((ROOT / "content" / "ai-lab.json").read_text(encoding="utf-8"))
 WORKS = DATA["works"]
 HERO = DATA["hero"]
+CATALOG = json.loads((ROOT / "content" / "catalog.json").read_text(encoding="utf-8"))
+WORK_BY_SLUG = {w["slug"]: w for w in CATALOG["works"]}
 
 PAPER = (243, 238, 228); INK = (26, 22, 18); MUTE = (106, 100, 92); ORIG = (15, 110, 98)
 STUDIO_EN, STUDIO_ZH = "It is a studio", "一个工作室"
@@ -133,6 +135,18 @@ def og_home(arts):
     d.text((64, 504), "4-6 岁 · 7-10 岁 · 11 岁以上   学生作品集", font=sans(22), fill=MUTE)
     c.convert("RGB").save(SITE / "og" / "home.jpg", "JPEG", quality=86, optimize=True)
 
+def og_wechat_thumb(art):
+    # 300x300 still, used as a share thumbnail in WeChat's in-app browser.
+    canvas = Image.new("RGB", (300, 300), PAPER)
+    piece = art.copy()
+    piece.thumbnail((240, 240), Image.LANCZOS)
+    x = (300 - piece.width) // 2
+    y = 18
+    canvas.paste(piece, (x, y))
+    d = ImageDraw.Draw(canvas)
+    d.text((24, 262), "It is a studio · Bothell", font=sans(16, True), fill=INK)
+    canvas.save(SITE / "og" / "wechat-share-300.jpg", "JPEG", quality=86, optimize=True)
+
 def picture(w, prefix, sizes_attr, eager=False, cls=""):
     webp = ", ".join(f"{prefix}assets/works/{w['slug']}-{tw}.webp {tw}w" for tw, _ in w["sizes"])
     jpg = ", ".join(f"{prefix}assets/works/{w['slug']}-{tw}.jpg {tw}w" for tw, _ in w["sizes"])
@@ -146,6 +160,12 @@ def t2(en, zh, tag="span", cls=""):
     c = f' class="{cls}"' if cls else ""
     return f'<{tag}{c} data-en="{e(en)}" data-zh="{e(zh)}">{e(en)}</{tag}>'
 
+def wechat_thumb(prefix=""):
+    # WeChat's in-app browser often uses the first reasonably large image in the body
+    # as the share thumbnail; keep this 300x300 near the top and not display:none.
+    return (f'<img class="wechat-thumb" src="{prefix}og/wechat-share-300.jpg" width="300" height="300" '
+            f'alt="{e(STUDIO_EN)} · Bothell">')
+
 def share_buttons(w, prefix):
     # share.js builds the URL at runtime from location.origin + this path, so previews share their own URL
     path = f"/work/{w['slug']}/"
@@ -153,7 +173,8 @@ def share_buttons(w, prefix):
             f'data-share-title-zh="{e(w["title_zh"])} · {STUDIO_ZH}" data-share-img="{prefix}{w["big"]}" data-share-file="{w["slug"]}.jpg">'
             f'<button type="button" class="share-btn" data-share>{t2("Share", "分享")}</button>'
             f'<button type="button" class="share-btn ghost" data-copy>{t2("Copy link", "复制链接")}</button>'
-            f'<a class="share-btn ghost" href="{prefix}{w["big"]}" download="{w["slug"]}-it-is-a-studio.jpg">{t2("Save image", "保存图片")}</a>'
+            f'<a class="share-btn ghost share-save" href="{prefix}{w["big"]}" download="{w["slug"]}-it-is-a-studio.jpg">{t2("Save image", "保存图片")}</a>'
+            f'<span class="wechat-save-hint">{t2("In WeChat, long-press the image to save it.", "在微信里长按图片即可保存。")}</span>'
             f'<span class="share-toast" role="status" aria-live="polite"></span></div>')
 
 def credit():
@@ -191,6 +212,7 @@ def og_meta(title, desc, url, img, alt, kind="website"):
 
 def work_page(w, i):
     n = len(WORKS); prev = WORKS[(i - 1) % n]; nxt = WORKS[(i + 1) % n]
+    code, cls = catalog_meta(w)
     p = "../../"
     url = f"{SITE_URL}/work/{w['slug']}/"
     title = f"{w['title_en']} / {w['title_zh']} · Student work · {STUDIO_EN}"
@@ -209,6 +231,7 @@ def work_page(w, i):
   {LANG_SCRIPT}
 </head>
 <body class="work-page" data-page="work" data-title-en="{e(title)}" data-title-zh="{e(w['title_zh'] + ' · 学生作品 · 一个工作室')}">
+  {wechat_thumb(p)}
   <header class="mast">
     <a class="wordmark" href="{p}index.html">It is a studio <span>Bothell</span></a>
     <nav aria-label="Pages">
@@ -226,6 +249,8 @@ def work_page(w, i):
       <p class="kicker">{t2("Student portfolio", "学生作品集")}</p>
       <h1>{t2(w["title_en"], w["title_zh"])}</h1>
       <p class="work-cap">{t2(w["caption_en"], w["caption_zh"])}</p>
+      <p class="work-byline">{t2("Student " + (code or "—") + " · Unassigned class. Shared with parent consent.", "学生 " + (code or "—") + " · 未分班。经家长同意分享。")}
+        {("<a href=\"" + p + "student/" + code + "/\">" + t2("More by " + code, "查看 " + code + " 的作品") + "</a>") if code else ""}</p>
       <p class="work-credit">{credit()}</p>
       {share_buttons(w, p)}
       <aside class="cta-box">
@@ -252,15 +277,38 @@ def work_page(w, i):
 </html>
 """
 
-def tile(w):
-    return f"""<figure class="work-tile">
-          <a class="tile-link" href="work/{w['slug']}/">{picture(w, "", "(min-width: 900px) 30vw, (min-width: 600px) 45vw, 46vw")}</a>
+def catalog_meta(w):
+    row = WORK_BY_SLUG.get(w["slug"]) or {}
+    return row.get("student_code", ""), row.get("class_slug", "unassigned")
+
+def tile(w, prefix=""):
+    code, cls = catalog_meta(w)
+    meta = (f'<p class="tile-meta"><a href="{prefix}student/{code}/">{t2("Student " + code, "学生 " + code)}</a>'
+            f' · <a href="{prefix}class/{cls}/">{t2("Unassigned class", "未分班")}</a></p>' if code else "")
+    return f"""<figure class="work-tile" data-slug="{w['slug']}" data-student="{code}" data-class="{cls}">
+          <a class="tile-link" href="{prefix}work/{w['slug']}/">{picture(w, prefix, "(min-width: 900px) 30vw, (min-width: 600px) 45vw, 46vw")}</a>
           <figcaption>
-            <a class="tile-title" href="work/{w['slug']}/">{t2(w["title_en"], w["title_zh"])}</a>
+            <a class="tile-title" href="{prefix}work/{w['slug']}/">{t2(w["title_en"], w["title_zh"])}</a>
+            {meta}
             <span class="tile-credit">{credit()}</span>
-            {share_buttons(w, "")}
+            {share_buttons(w, prefix)}
           </figcaption>
         </figure>"""
+
+def catalog_filters():
+    chips = ['<button type="button" class="filter-chip is-on" data-filter="all" aria-pressed="true">' + t2("All works", "全部作品") + "</button>"]
+    chips.append('<button type="button" class="filter-chip" data-filter="class" data-value="unassigned" aria-pressed="false">' + t2("Class: Unassigned", "班级：未分班") + "</button>")
+    for st in CATALOG["students"]:
+        code = st["code"]
+        chips.append(f'<a class="filter-chip filter-link" href="student/{code}/">{t2("Student " + code, "学生 " + code)}</a>')
+    return ('<div class="catalog-bar" data-catalog-bar>'
+            '<p class="catalog-note">' + t2(
+                "Student codes (S01–S09) are placeholders. We do not yet know which child made which work, or which class it belongs to.",
+                "学生编号（S01–S09）只是占位。我们还不知道哪幅作品是哪个孩子的，也不知道属于哪个班级。"
+            ) + "</p>"
+            '<div class="filter-row" role="group" aria-label="Filter works">' + "".join(chips) + "</div>"
+            '<p class="catalog-status" data-catalog-status role="status"></p>'
+            "</div>")
 
 def hero_block(w):
     return f"""<figure class="mhero-art">
@@ -339,7 +387,8 @@ def remix_share(w, r, prefix):
             f'data-share-text-zh="{STUDIO_ZH}（Bothell）学生作品的 AI 再创作" data-share-img="{prefix}assets/ai/{r["name"]}.jpg" data-share-file="{r["name"]}-ai-remix.jpg">'
             f'<button type="button" class="share-btn" data-share>{t2("Share this remix", "分享这张")}</button>'
             f'<button type="button" class="share-btn ghost" data-copy>{t2("Copy link", "复制链接")}</button>'
-            f'<a class="share-btn ghost" data-save href="{prefix}assets/ai/{r["name"]}.jpg" download="{r["name"]}-ai-remix.jpg">{t2("Save image", "保存图片")}</a>'
+            f'<a class="share-btn ghost share-save" data-save href="{prefix}assets/ai/{r["name"]}.jpg" download="{r["name"]}-ai-remix.jpg">{t2("Save image", "保存图片")}</a>'
+            f'<span class="wechat-save-hint">{t2("In WeChat, long-press the image to save it.", "在微信里长按图片即可保存。")}</span>'
             f'<span class="share-toast" role="status" aria-live="polite"></span></div>')
 
 FEEDBACK_SECTIONS = [("home", "This page", "这个页面"), ("ai-lab", "AI remix lab", "AI 再创作体验"), ("portfolio", "Portfolio", "作品集"),
@@ -394,6 +443,7 @@ def remix_page(w, r, all_remixes):
   {LANG_SCRIPT}
 </head>
 <body class="work-page remix-page" data-page="work" data-title-en="{e(title)}" data-title-zh="{e(r['zh'] + ' · 学生作品的 AI 再创作 · 一个工作室')}">
+  {wechat_thumb(p)}
   <header class="mast">
     <a class="wordmark" href="{p}index.html">It is a studio <span>Bothell</span></a>
     <nav aria-label="Pages">
@@ -494,7 +544,7 @@ def ailab_block():
                 <p class="lab-ai-line"><span class="tag tag-ai">AI</span> {AI_LABEL}</p></figcaption>
             </figure>
             <figure class="lab-card">
-              <video class="lab-video" muted playsinline loop preload="none" controls data-lab-poster="assets/ai/{clip['poster']}" width="1280" height="720">
+              <video class="lab-video" muted playsinline webkit-playsinline="true" loop preload="none" controls data-lab-poster="assets/ai/{clip['poster']}" width="1280" height="720">
                 <source data-src="assets/ai/{clip['file']}" type="video/mp4">
               </video>
               <figcaption><p class="lab-step-t"><span class="lab-n">5</span>{t2("A 10-second clip to send to family", "一段 10 秒小片，发给家人")}</p>
@@ -508,6 +558,55 @@ def ailab_block():
         </div>
       </div>
     </section>"""
+
+def catalog_list_page(kind, ident, title_en, title_zh, intro_en, intro_zh, items):
+    p = "../../"
+    is_student = kind == "student"
+    url = f"{SITE_URL}/{kind}/{ident}/"
+    title = f"{title_en} / {title_zh} · {STUDIO_EN}"
+    desc = intro_en
+    meta = og_meta(title, desc, url, f"{SITE_URL}/og/home.jpg", f"{STUDIO_EN} · Bothell")
+    tiles = "\n".join(tile(w, p) for w in items) or ("<p>" + t2("No consented works to show.", "暂无已获同意展示的作品。") + "</p>")
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{e(title)}</title>
+  <meta name="description" content="{e(desc)}">
+  {meta}
+  <link rel="icon" href="{p}favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="{p}style.css">
+  {LANG_SCRIPT}
+</head>
+<body class="catalog-page" data-page="catalog">
+  {wechat_thumb(p)}
+  <header class="mast">
+    <a class="wordmark" href="{p}index.html">It is a studio <span>Bothell</span></a>
+    <nav aria-label="Pages">
+      <a href="{p}index.html#portfolio">{t2("Portfolio", "作品集")}</a>
+      <a href="{p}index.html#contact">{t2("Contact", "联系")}</a>
+    </nav>
+    <button type="button" class="lang-toggle" id="lang-toggle" data-en="中文" data-zh="EN" data-i18n-aria="langBtnAria" aria-label="Switch to Chinese">中文</button>
+  </header>
+  <main class="catalog-main" data-catalog>
+    <header class="sec-head">
+      <p class="kicker">{t2("Student portfolio", "学生作品集")}</p>
+      <h1>{t2(title_en, title_zh)}</h1>
+      <p>{t2(intro_en, intro_zh)}</p>
+    </header>
+    <div class="works">{tiles}</div>
+    <p><a href="{p}index.html#portfolio">{t2("Back to the portfolio", "返回作品集")}</a></p>
+  </main>
+  <footer>
+    <p>{t2("Student paintings shown with no names or signatures. Children\'s faces are softly blurred where shown.", "学生作品不含姓名或签名，照片中朝向镜头的孩子面部已做轻度柔化。")}</p>
+  </footer>
+  <script src="{p}js/i18n.js"></script>
+  <script src="{p}js/share.js"></script>
+  <script src="{p}js/catalog.js" defer></script>
+</body>
+</html>
+"""
 
 def prune(dirname, keep):
     import shutil
@@ -529,7 +628,9 @@ def main():
         arts[w["slug"]] = responsive(w)
         if not PAGES_ONLY: og_work(w, arts[w["slug"]])
     hero = next(w for w in WORKS if w["slug"] == HERO)
-    if not PAGES_ONLY: og_home([arts[HERO]] + [arts[w["slug"]] for w in WORKS if w["slug"] != HERO])
+    if not PAGES_ONLY:
+        og_home([arts[HERO]] + [arts[w["slug"]] for w in WORKS if w["slug"] != HERO])
+        og_wechat_thumb(arts[HERO])
     for i, w in enumerate(WORKS):
         d = SITE / "work" / w["slug"]; d.mkdir(parents=True, exist_ok=True)
         (d / "index.html").write_text(work_page(w, i), encoding="utf-8")
@@ -539,7 +640,7 @@ def main():
         for f in (SITE / "assets" / "works").glob("*"):
             if f.name.rsplit("-", 1)[0] not in live: f.unlink()
         for f in (SITE / "og").glob("*.jpg"):
-            if f.stem != "home" and not f.stem.startswith("remix-") and f.stem not in live: f.unlink()
+            if f.stem not in {"home", "wechat-share-300"} and not f.stem.startswith("remix-") and f.stem not in live: f.unlink()
     names = set()
     for w in LAB["works"]:
         orig = lab_orig(w)
@@ -549,6 +650,29 @@ def main():
             d = SITE / "remix" / r["name"]; d.mkdir(parents=True, exist_ok=True)
             (d / "index.html").write_text(remix_page(w, r, w["remixes"]), encoding="utf-8")
     prune("remix", names)
+    by_student = {}
+    for w in WORKS:
+        code, _ = catalog_meta(w)
+        by_student.setdefault(code, []).append(w)
+    for st in CATALOG["students"]:
+        code = st["code"]
+        d = SITE / "student" / code; d.mkdir(parents=True, exist_ok=True)
+        items = by_student.get(code, [])
+        (d / "index.html").write_text(catalog_list_page(
+            "student", code, f"Student {code}", f"学生 {code}",
+            f"Works tagged with placeholder code {code}. We do not yet know which child this is. Shared with parent consent.",
+            f"编号 {code} 是占位编号，我们还不知道对应哪位学生。作品经家长同意分享。",
+            items), encoding="utf-8")
+    prune("student", {st["code"] for st in CATALOG["students"]})
+    for cl in CATALOG["classes"]:
+        d = SITE / "class" / cl["slug"]; d.mkdir(parents=True, exist_ok=True)
+        items = [w for w in WORKS if catalog_meta(w)[1] == cl["slug"]]
+        (d / "index.html").write_text(catalog_list_page(
+            "class", cl["slug"], cl["name_en"] + " class", cl["name_zh"],
+            cl["schedule_text"] or "Class details to be assigned.",
+            "班级信息待补充。作品经家长同意分享。",
+            items), encoding="utf-8")
+    prune("class", {c["slug"] for c in CATALOG["classes"]})
     idx = SITE / "index.html"; text = idx.read_text(encoding="utf-8")
     home_meta = og_meta(f"{STUDIO_EN} / {STUDIO_ZH} · Kids' art classes in Bothell, WA",
                         "Kids' art classes in Bothell, WA: ages 4-6, 7-10 and 11+, in small groups. See the student portfolio and ask about classes on WeChat.",
@@ -559,9 +683,12 @@ def main():
                         "A little tap game for kids. The hidden fish comes from a student painting; the Lumi remix is labeled AI.",
                         f"{SITE_URL}/game/", f"{SITE_URL}/og/home.jpg", f"{STUDIO_EN} · Bothell")
     gp.write_text(inject(gp.read_text(encoding="utf-8"), "og", game_meta), encoding="utf-8")
+    text = inject(text, "wechat", wechat_thumb(""))
     text = inject(text, "hero", hero_block(hero))
     text = inject(text, "studio-photos", studio_photos_block())
-    text = inject(text, "works", "\n".join(tile(w) for w in WORKS if w["slug"] != HERO))
+    # include the hero work in the grid too so browse-by-student can find it
+    text = inject(text, "works", "\n".join(tile(w) for w in WORKS))
+    text = inject(text, "catalog", catalog_filters())
     text = inject(text, "ailab", ailab_block())
     text = inject(text, "feedback", feedback_block("home", "", only={"home", "ai-lab", "portfolio", "studio", "game", "other"}))
     idx.write_text(text, encoding="utf-8")

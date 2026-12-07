@@ -12,8 +12,9 @@ The real studio behind the demo is **It is a studio / 一个工作室**, a kids'
 2. **AI remix lab** (`#ai`, right after the hero): two student paintings that are *not* in the hero or portfolio ("Three cats on pink", "Calico cat on coral"). Pick a painting, pick a style (gouache picture book / clay stop-motion / risograph, or clay relief / watercolor), drag the before/after slider, then share, copy the link or save that remix. Each remix has its own page `/remix/<name>/` and 1200x630 share card `og/remix-<name>.jpg`. Then meet **Hoodie / 兜兜**, a character sheet drawn from the red cat in the green hood, and a 10-second clip (original painting, three AI looks, the character). The find-the-fish game link lives in the lab. Everything is pre-generated; **there are no uploads**, so no photos of children are ever collected.
 3. **Portfolio**: nine redacted student paintings (the hero is not repeated in the grid), each with `/work/<slug>/` and a share card.
 4. **The real studio**: six classroom photos, classes for ages 4-6, 7-10 and 11+, small groups, WeChat QR.
-5. **Feedback**: one-tap reactions (❤️ / 🙂 / 🤔), an optional comment (max 500 characters), which section it is about, the page and the language. No names, emails or other personal data.
-6. **Play**: Find the fish among the lanterns / 灯笼里找小鱼 (`site/game/`).
+5. **Browse**: filter the portfolio by placeholder student code (S01–S09) or by class (currently Unassigned). Only works with parent consent are listed.
+6. **Feedback**: one-tap reactions (❤️ / 🙂 / 🤔), an optional comment (max 500 characters), which section it is about, the page and the language. No names, emails or other personal data.
+7. **Play**: Find the fish among the lanterns / 灯笼里找小鱼 (`site/game/`).
 
 ## AI labeling and privacy rules
 
@@ -30,19 +31,22 @@ The real studio behind the demo is **It is a studio / 一个工作室**, a kids'
 - `content/works.json`: portfolio works and the hero. `content/ai-lab.json`: the AI lab paintings, remixes, character and clip.
 - `scripts/label_ai.py`: burns the AI label into the Grok Imagine stills (kept outside the repo in `AI_SRC`) and builds the clip.
 - `scripts/build_works.py`: responsive images, share cards, `/work/<slug>/` and `/remix/<name>/` pages, and the `<!-- gen:... -->` blocks in `site/index.html` (og, hero, works, studio-photos, ailab, feedback). `--pages-only` rebuilds only the HTML; CI runs it and fails on any diff.
-- `site.config.json`: `SITE_URL` (absolute base for og/canonical) and `NOINDEX`. This branch is set to `https://itsastudio.org` with `NOINDEX` false, ready for merge after review. The Worker also 301s `www.itsastudio.org` and `home-art-studio-ai.smartclaw.workers.dev` to `https://itsastudio.org` (same path and query). Preview hosts (`preview.itsastudio.org` and `home-art-studio-ai-preview.smartclaw.workers.dev`) are not redirected. Do not deploy this production-URL build to the preview Worker.
+- `site.config.json`: `SITE_URL` (absolute base for og/canonical) and `NOINDEX`. This branch is built for `https://preview.itsastudio.org` with `NOINDEX` true. Do not deploy this preview-config build to the production Worker. At merge, switch `SITE_URL` to `https://itsastudio.org` and `NOINDEX` to false. The Worker 301s `www.itsastudio.org` and `home-art-studio-ai.smartclaw.workers.dev` to `https://itsastudio.org` (same path and query). Preview hosts are not redirected.
 - `site/js/ailab.js`: the lab. Its images and clip load only when the block nears the viewport, so the first load on a phone stays under about 300 KB.
 - `site/js/share.js`: Web Share on touch devices (with the image file where supported), copy-link elsewhere. Share URLs are built at runtime from `location.origin` + `data-share-path`.
 - `site/js/feedback.js`: the feedback widget.
 
-## Feedback API (preview only for now)
+## Feedback and catalog APIs
 
 `src/worker.js` runs first and serves:
 
 - `GET /api/feedback/status`: `{ enabled: true }` only when the D1 binding `DB` exists. The on-page form stays hidden until this returns enabled, so a production deploy without D1 does not show a broken form.
 - `POST /api/feedback`: JSON `{reaction: love|like|unsure, section, page, lang: en|zh, comment?, hp_note}` (`hp_note` is a hidden honeypot; if filled, the request is accepted and dropped). `page` must be one of the known site routes. Same-origin only, body at most 4 KB, comment at most 500 characters, emails and phone numbers in comments replaced with `[removed]`. Per-visitor rate limit: 5 per 10 minutes, keyed by a salted SHA-256 of the IP (secret `FEEDBACK_SALT`); the raw IP is never stored and that anonymous code is cleared after 24 hours. Global cap: 500 new rows in any 24 hours. Rows older than 180 days are deleted.
 - `GET /api/feedback/summary?days=30`: totals by reaction, section and language plus the 50 latest comments. Needs `Authorization: Bearer <FEEDBACK_READ_TOKEN>` (compared via SHA-256 digests).
-- Storage: a D1 database bound as `DB` (schema in `migrations/`). It is bound to the preview Worker only for now; without the binding, POST/summary answer 503. A preview-only cron (15 * * * *) also clears stale `ip_hash` values and old rows. Do not add the D1 binding or the cron to production until the captain says so. See the comments in `wrangler.jsonc`.
+- Storage: one D1 database bound as `DB` (schema in `migrations/`). Feedback and the student/class/works catalog share it. Catalog queries always filter `consent_status = 'granted'`; works whose student is not granted are never returned or rendered. Student rows use pseudonym codes such as S01, never real names. The nine current works are placeholders (one student code per work, class Unassigned) because we do not yet know which child made which piece.
+- R2 is not enabled on the Cloudflare account (API 403). Enabling it typically needs a payment method even for the free allotment, so it was not enabled and images stay in `site/assets/`. `content/media-manifest.json` and `scripts/upload_r2_media.py` are ready for a future private bucket. A request path under `/media/originals/` or `/originals/` returns 404 so raw files are never served if a later bind happens.
+- Cron `15 * * * *` clears stale feedback `ip_hash` values and rows older than 180 days.
+- Catalog routes: `GET /api/catalog/status`, `GET /api/catalog/works` (optional `?student=S01` or `?class=unassigned`), `GET /api/catalog/students`, `GET /api/catalog/classes`. Browse pages live at `/student/S01/` and `/class/unassigned/`.
 
 ## Run locally
 

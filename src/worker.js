@@ -2,6 +2,7 @@
 //   POST /api/feedback          store one reaction (+ optional comment) in D1 (binding DB)
 //   GET  /api/feedback/status   { enabled: true } only when the DB binding exists
 //   GET  /api/feedback/summary  totals + recent comments; needs "Authorization: Bearer <FEEDBACK_READ_TOKEN>"
+//   GET  /api/catalog/status|works|students|classes  public catalog (consent-filtered)
 // Other /api/* paths return 404 JSON. Without a DB binding (production, for now) POST/summary
 // answer 503 and status returns { enabled: false }, so the on-page form stays hidden.
 // Privacy: no names, emails or raw IPs are stored. The client IP is only used as a salted SHA-256
@@ -64,6 +65,16 @@ const ALLOWED_PAGES = new Set([
   "/remix/three-cats-riso/",
   "/remix/calico-clay/",
   "/remix/calico-watercolor/",
+  "/class/unassigned/",
+  "/student/S01/",
+  "/student/S02/",
+  "/student/S03/",
+  "/student/S04/",
+  "/student/S05/",
+  "/student/S06/",
+  "/student/S07/",
+  "/student/S08/",
+  "/student/S09/",
 ]);
 
 function normalizePage(page) {
@@ -184,6 +195,80 @@ async function summary(request, env, url) {
   });
 }
 
+
+// Catalog lives in the same D1 as feedback (binding DB) on preview for now.
+// Optional CATALOG binding can point at a dedicated database later.
+function catalogDb(env) {
+  return env.CATALOG || env.DB || null;
+}
+
+const WORKS_PUBLIC_SQL = `SELECT w.slug, w.title_en, w.title_zh, w.caption_en, w.caption_zh,
+  w.alt_en, w.alt_zh, w.asset_path, w.is_ai_remix, w.sort_order,
+  s.code AS student_code, c.slug AS class_slug, c.name_en AS class_name_en, c.name_zh AS class_name_zh
+FROM works w
+JOIN students s ON s.id = w.student_id
+JOIN classes c ON c.id = w.class_id
+WHERE s.consent_status = 'granted'`;
+
+async function catalogApi(request, env, url) {
+  const db = catalogDb(env);
+  const p = url.pathname.replace(/\/+$/, "") || "/";
+  if (p === "/api/catalog/status") {
+    if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405, { allow: "GET" });
+    return json({ enabled: !!db, media: "assets" });
+  }
+  if (!db) return json({ error: "catalog_not_configured" }, 503);
+  try {
+    if (p === "/api/catalog/works" && request.method === "GET") {
+      const student = (url.searchParams.get("student") || "").trim();
+      const cls = (url.searchParams.get("class") || "").trim();
+      let sql = WORKS_PUBLIC_SQL;
+      const binds = [];
+      if (student) {
+        if (!/^S\d{2,}$/.test(student)) return json({ error: "bad_student" }, 400);
+        sql += " AND s.code = ?1";
+        binds.push(student);
+      }
+      if (cls) {
+        if (!/^[a-z0-9-]{1,40}$/.test(cls)) return json({ error: "bad_class" }, 400);
+        sql += student ? " AND c.slug = ?2" : " AND c.slug = ?1";
+        binds.push(cls);
+      }
+      sql += " ORDER BY w.sort_order, w.id";
+      const stmt = db.prepare(sql);
+      const q = binds.length ? stmt.bind(...binds) : stmt;
+      const rows = await q.all();
+      return json({ works: rows.results || [] });
+    }
+    if (p === "/api/catalog/students" && request.method === "GET") {
+      const rows = await db.prepare(
+        `SELECT s.code, COUNT(w.id) AS work_count
+         FROM students s
+         JOIN works w ON w.student_id = s.id
+         WHERE s.consent_status = 'granted'
+         GROUP BY s.code
+         ORDER BY s.code`
+      ).all();
+      return json({ students: rows.results || [] });
+    }
+    if (p === "/api/catalog/classes" && request.method === "GET") {
+      const rows = await db.prepare(
+        `SELECT c.slug, c.name_en, c.name_zh, c.age_band, c.schedule_text, COUNT(w.id) AS work_count
+         FROM classes c
+         JOIN works w ON w.class_id = c.id
+         JOIN students s ON s.id = w.student_id AND s.consent_status = 'granted'
+         GROUP BY c.id
+         ORDER BY c.slug`
+      ).all();
+      return json({ classes: rows.results || [] });
+    }
+  } catch (e) {
+    return json({ error: "server_error" }, 500);
+  }
+  if (p.startsWith("/api/catalog")) return json({ error: "not_found" }, 404);
+  return null;
+}
+
 async function api(request, env, url) {
   const p = url.pathname.replace(/\/+$/, "") || "/";
   if (p === "/api/feedback/status") {
@@ -229,7 +314,21 @@ export default {
     if (redirected) return redirected;
     const url = new URL(request.url);
     if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
+      if (url.pathname.startsWith("/api/catalog")) {
+        const cat = await catalogApi(request, env, url);
+        if (cat) return cat;
+      }
       return api(request, env, url);
+    }
+    // Future-proof: raw / original keys must never be served, even if an
+    // R2 binding is added later. Public paintings live under /assets/.
+    if (
+      url.pathname === "/originals" ||
+      url.pathname.startsWith("/originals/") ||
+      url.pathname === "/media/originals" ||
+      url.pathname.startsWith("/media/originals/")
+    ) {
+      return new Response("Not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
     }
     const res = await env.ASSETS.fetch(request);
     const type = typeFor(url.pathname);

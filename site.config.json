@@ -1,5 +1,5 @@
 {
-  "SITE_URL": "https://itsastudio.org",
-  "_note": "Absolute base for og:image, og:url and canonical links. This branch is set to the production URL with NOINDEX false, ready for merge after review. Do not deploy this build to the preview Worker (that host should keep https://preview.itsastudio.org and NOINDEX true). The production Worker is not updated until the captain says so after review.",
-  "NOINDEX": false
+  "SITE_URL": "https://preview.itsastudio.org",
+  "_note": "This branch is built for the PREVIEW host only. SITE_URL is https://preview.itsastudio.org with NOINDEX true. Do not deploy this build to the production Worker. At merge, switch SITE_URL to https://itsastudio.org and set NOINDEX false, then rebuild.",
+  "NOINDEX": true
 }

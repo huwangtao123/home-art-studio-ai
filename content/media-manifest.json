@@ -1,0 +1,98 @@
+{
+  "media": "assets",
+  "r2_enabled": false,
+  "bucket": null,
+  "note": "R2 is not enabled on account ee69e06b834236849d1f185498d94678 (API 403 code 10042). Enabling typically requires a payment method even for the free allotment, so it was not enabled. Images remain in site/assets. When a private bucket is available, upload public/ variants only; never serve originals/.",
+  "works": [
+    {
+      "slug": "purple-cat-on-turquoise",
+      "student_code": "S01",
+      "class_slug": "unassigned",
+      "asset_path": "site/assets/originals/purple-cat-on-turquoise-redacted.jpg",
+      "public_prefix": "public/works/purple-cat-on-turquoise",
+      "originals_prefix": "originals/works/purple-cat-on-turquoise",
+      "ai_remix": true,
+      "note": "Served from site/assets until R2 is enabled. originals/ must never be served."
+    },
+    {
+      "slug": "portrait-with-glasses",
+      "student_code": "S02",
+      "class_slug": "unassigned",
+      "asset_path": "site/assets/originals/portrait-with-glasses-redacted.jpg",
+      "public_prefix": "public/works/portrait-with-glasses",
+      "originals_prefix": "originals/works/portrait-with-glasses",
+      "ai_remix": true,
+      "note": "Served from site/assets until R2 is enabled. originals/ must never be served."
+    },
+    {
+      "slug": "love-mom-portrait",
+      "student_code": "S03",
+      "class_slug": "unassigned",
+      "asset_path": "site/assets/originals/love-mom-portrait-redacted.jpg",
+      "public_prefix": "public/works/love-mom-portrait",
+      "originals_prefix": "originals/works/love-mom-portrait",
+      "ai_remix": true,
+      "note": "Served from site/assets until R2 is enabled. originals/ must never be served."
+    },
+    {
+      "slug": "mothers-day-portrait",
+      "student_code": "S04",
+      "class_slug": "unassigned",
+      "asset_path": "site/assets/originals/mothers-day-portrait-redacted.jpg",
+      "public_prefix": "public/works/mothers-day-portrait",
+      "originals_prefix": "originals/works/mothers-day-portrait",
+      "ai_remix": true,
+      "note": "Served from site/assets until R2 is enabled. originals/ must never be served."
+    },
+    {
+      "slug": "red-sofa",
+      "student_code": "S05",
+      "class_slug": "unassigned",
+      "asset_path": "site/assets/originals/painting-sofa-redacted.jpg",
+      "public_prefix": "public/works/red-sofa",
+      "originals_prefix": "originals/works/red-sofa",
+      "ai_remix": true,
+      "note": "Served from site/assets until R2 is enabled. originals/ must never be served."
+    },
+    {
+      "slug": "mid-autumn-lanterns",
+      "student_code": "S06",
+      "class_slug": "unassigned",
+      "asset_path": "site/assets/originals/painting-lanterns-redacted.jpg",
+      "public_prefix": "public/works/mid-autumn-lanterns",
+      "originals_prefix": "originals/works/mid-autumn-lanterns",
+      "ai_remix": true,
+      "note": "Served from site/assets until R2 is enabled. originals/ must never be served."
+    },
+    {
+      "slug": "bow-bedroom",
+      "student_code": "S07",
+      "class_slug": "unassigned",
+      "asset_path": "site/assets/originals/painting-bedroom-redacted.jpg",
+      "public_prefix": "public/works/bow-bedroom",
+      "originals_prefix": "originals/works/bow-bedroom",
+      "ai_remix": true,
+      "note": "Served from site/assets until R2 is enabled. originals/ must never be served."
+    },
+    {
+      "slug": "living-room",
+      "student_code": "S08",
+      "class_slug": "unassigned",
+      "asset_path": "site/assets/originals/painting-living-room-redacted.jpg",
+      "public_prefix": "public/works/living-room",
+      "originals_prefix": "originals/works/living-room",
+      "ai_remix": true,
+      "note": "Served from site/assets until R2 is enabled. originals/ must never be served."
+    },
+    {
+      "slug": "night-cafe-study",
+      "student_code": "S09",
+      "class_slug": "unassigned",
+      "asset_path": "site/assets/originals/painting-cafe-study-redacted.jpg",
+      "public_prefix": "public/works/night-cafe-study",
+      "originals_prefix": "originals/works/night-cafe-study",
+      "ai_remix": true,
+      "note": "Served from site/assets until R2 is enabled. originals/ must never be served."
+    }
+  ]
+}

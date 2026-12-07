@@ -1,6 +1,21 @@
 (function () {
   "use strict";
 
+  if (/MicroMessenger/i.test(navigator.userAgent || "")) {
+    document.documentElement.classList.add("is-wechat");
+  }
+  // The hero is a static framed painting. If a leftover WebGL canvas is present,
+  // keep the poster visible when WebGL is missing or the visitor asks for less motion.
+  if (document.querySelector(".hero-canvas")) {
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var glOk = false;
+    try {
+      var c = document.createElement("canvas");
+      glOk = !!(c.getContext("webgl") || c.getContext("experimental-webgl"));
+    } catch (e) { glOk = false; }
+    if (reduce || !glOk) document.documentElement.classList.add("no-webgl");
+  }
+
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /* Chapter flag + nav underline + entrance */
