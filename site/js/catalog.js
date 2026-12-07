@@ -1,12 +1,13 @@
-/* Portfolio filters: hide tiles that the consent-filtered catalog API does not
-   return, and let visitors browse by placeholder student code or class. */
+/* Portfolio filters by placeholder student code or class.
+   Consent is enforced at build time: this page only contains granted works.
+   The catalog API is not used to hide works. */
 (function () {
   "use strict";
   var root = document.querySelector("[data-catalog]");
   if (!root) return;
   var tiles = Array.prototype.slice.call(root.querySelectorAll(".work-tile[data-student]"));
   var status = root.querySelector("[data-catalog-status]");
-  var state = { student: "", className: "", allowed: null };
+  var state = { student: "", className: "" };
 
   function show(msgEn, msgZh) {
     if (!status) return;
@@ -19,9 +20,7 @@
     tiles.forEach(function (tile) {
       var st = tile.getAttribute("data-student") || "";
       var cl = tile.getAttribute("data-class") || "";
-      var slug = tile.getAttribute("data-slug") || "";
       var ok = true;
-      if (state.allowed && state.allowed.indexOf(slug) === -1) ok = false;
       if (state.student && st !== state.student) ok = false;
       if (state.className && cl !== state.className) ok = false;
       tile.hidden = !ok;
@@ -36,7 +35,7 @@
       btn.classList.toggle("is-on", on);
       btn.setAttribute("aria-pressed", on ? "true" : "false");
     });
-    if (state.allowed && n === 0) show("No works to show for this filter.", "这个筛选下暂无作品。");
+    if (n === 0) show("No works to show for this filter.", "这个筛选下暂无作品。");
     else show("", "");
   }
 
@@ -51,14 +50,5 @@
     apply();
   });
 
-  fetch("/api/catalog/works", { headers: { "accept": "application/json" } })
-    .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
-    .then(function (data) {
-      state.allowed = (data.works || []).map(function (w) { return w.slug; });
-      apply();
-    })
-    .catch(function () {
-      // Static page already lists only consented works from the build export.
-      apply();
-    });
+  apply();
 })();

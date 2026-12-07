@@ -10,8 +10,12 @@ import json, re, sys
 from pathlib import Path
 
 root = Path(__file__).resolve().parent.parent
+PROD = "--prod" in sys.argv
+cfg_name = "site.config.prod.json" if PROD else "site.config.json"
+cfg = json.loads((root / cfg_name).read_text())
 site = root / "site"
-SITE_URL = json.loads((root / "site.config.json").read_text())["SITE_URL"].rstrip("/")
+SITE_URL = cfg["SITE_URL"].rstrip("/")
+NOINDEX = bool(cfg.get("NOINDEX"))
 pages = sorted({p.resolve() for p in site.rglob("*.html")})
 js_files = sorted(p.resolve() for p in site.rglob("*.js") if "vendor" not in p.parts)
 css_files = sorted(site.rglob("*.css"))
@@ -93,7 +97,25 @@ for css in css_files:
     for r in CSS_URL.findall(css.read_text(encoding="utf-8")):
         check_ref(str(css.relative_to(site)), r, css.parent)
 
-works = json.loads((root / "content" / "works.json").read_text())["works"]
+def granted_portfolio_works():
+    catalog = json.loads((root / "content" / "catalog.json").read_text(encoding="utf-8"))
+    students = {s["code"]: s for s in catalog["students"]}
+    by_slug = {w["slug"]: w for w in catalog["works"]}
+    meta = json.loads((root / "content" / "works.json").read_text())["works"]
+    missing = [w["slug"] for w in meta if w["slug"] not in by_slug]
+    if missing:
+        bad.append("works.json has no catalog row for: " + ", ".join(missing))
+    out = []
+    for w in meta:
+        row = by_slug.get(w["slug"])
+        if not row:
+            continue
+        st = students.get(row.get("student_code"))
+        if st and st.get("consent_status") == "granted":
+            out.append(w)
+    return out
+
+works = granted_portfolio_works()
 for w in works:
     total += 2
     if not (site / "work" / w["slug"] / "index.html").exists():
@@ -117,6 +139,20 @@ c = lab["character"]; v = lab["clip"]
 for f in (f"assets/ai/{c['name']}.jpg", f"assets/ai/{c['name']}-640.webp", f"assets/ai/{v['file']}", f"assets/ai/{v['poster']}"):
     total += 1
     if not (site / f).exists(): bad.append(f"ai-lab.json: missing {f}")
+
+if PROD:
+    if SITE_URL != "https://itsastudio.org":
+        bad.append(f"--prod SITE_URL must be https://itsastudio.org, got {SITE_URL}")
+    if NOINDEX:
+        bad.append("--prod requires NOINDEX false")
+    needle_host = "preview.itsastudio.org"
+    for page in pages:
+        rel = str(page.relative_to(site))
+        html = page.read_text(encoding="utf-8")
+        if needle_host in html:
+            bad.append(f"{rel}: contains {needle_host}")
+        if "noindex" in html.lower():
+            bad.append(f"{rel}: contains noindex")
 
 if bad:
     print("\n".join(bad)); sys.exit(1)

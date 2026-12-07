@@ -3,7 +3,7 @@
  "works": [
   {
    "slug": "three-cats-on-pink",
-   "orig": "site/assets/originals/three-cats-on-pink-redacted.jpg",
+   "orig": "site/assets/works/three-cats-on-pink-source.jpg",
    "title_en": "Three cats on pink", "title_zh": "粉色背景里的三只猫",
    "alt_en": "A child's painting of three cats - yellow, red and brown - with a purple vase, a shooting star and a tray of cookies on a pink background",
    "alt_zh": "孩子画的黄、红、棕三只猫，配紫色花瓶、流星和一盘饼干，背景是粉色",
@@ -18,7 +18,7 @@
   },
   {
    "slug": "calico-cat-on-coral",
-   "orig": "site/assets/originals/calico-cat-on-coral-redacted.jpg",
+   "orig": "site/assets/works/calico-cat-on-coral-source.jpg",
    "title_en": "Calico cat on coral", "title_zh": "珊瑚红里的三花猫",
    "alt_en": "A child's painting of a white and orange calico cat with blue eyes next to a pale blue vase of purple flowers on a coral background",
    "alt_zh": "孩子画的蓝眼睛三花猫，旁边是浅蓝花瓶和紫色花朵，背景是珊瑚红",
@@ -41,7 +41,7 @@
  "clip": {
   "file": "hood-cat-clip.mp4", "poster": "hood-cat-clip-poster.jpg", "bg": [251, 244, 230],
   "shots": [
-   {"src": "site/assets/originals/three-cats-on-pink-redacted.jpg", "original": true},
+   {"src": "site/assets/works/three-cats-on-pink-source.jpg", "original": true},
    {"src": "three-cats-gouache.jpg"}, {"src": "three-cats-clay.jpg"}, {"src": "three-cats-riso.jpg"}, {"src": "hood-cat-sheet.jpg"}
   ]
  }

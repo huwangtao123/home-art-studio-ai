@@ -203,18 +203,30 @@ function catalogDb(env) {
 }
 
 const WORKS_PUBLIC_SQL = `SELECT w.slug, w.title_en, w.title_zh, w.caption_en, w.caption_zh,
-  w.alt_en, w.alt_zh, w.asset_path, w.is_ai_remix, w.sort_order,
+  w.alt_en, w.alt_zh, w.is_ai_remix, w.sort_order,
   s.code AS student_code, c.slug AS class_slug, c.name_en AS class_name_en, c.name_zh AS class_name_zh
 FROM works w
 JOIN students s ON s.id = w.student_id
 JOIN classes c ON c.id = w.class_id
 WHERE s.consent_status = 'granted'`;
 
+function publicWork(row, origin) {
+  const slug = row.slug;
+  return {
+    ...row,
+    page: `${origin}/work/${slug}/`,
+    image: `${origin}/assets/works/${slug}-640.jpg`,
+    image_webp: `${origin}/assets/works/${slug}-640.webp`,
+  };
+}
+
 async function catalogApi(request, env, url) {
   const db = catalogDb(env);
   const p = url.pathname.replace(/\/+$/, "") || "/";
-  if (p === "/api/catalog/status") {
+  if (p === "/api/catalog" || p.startsWith("/api/catalog/")) {
     if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405, { allow: "GET" });
+  }
+  if (p === "/api/catalog/status") {
     return json({ enabled: !!db, media: "assets" });
   }
   if (!db) return json({ error: "catalog_not_configured" }, 503);
@@ -238,7 +250,8 @@ async function catalogApi(request, env, url) {
       const stmt = db.prepare(sql);
       const q = binds.length ? stmt.bind(...binds) : stmt;
       const rows = await q.all();
-      return json({ works: rows.results || [] });
+      const origin = url.origin;
+      return json({ works: (rows.results || []).map((row) => publicWork(row, origin)) });
     }
     if (p === "/api/catalog/students" && request.method === "GET") {
       const rows = await db.prepare(

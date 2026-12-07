@@ -1,32 +1,87 @@
 #!/usr/bin/env python3
-"""Build the shareable portfolio from content/works.json.
+"""Build the shareable portfolio from content/catalog.json + content/works.json.
+
+Only works whose student has consent_status "granted" are built. A works.json
+row with no catalog row fails the build. Pages, OG cards, tiles and responsive
+images for anyone else are skipped and pruned.
 
 Writes (all under site/):
   assets/works/<slug>-<w>.{webp,jpg}   responsive images, EXIF stripped
   og/<slug>.jpg, og/home.jpg           1200x630 share cards
   work/<slug>/index.html               one page per artwork, with OG/Twitter meta
-  assets/ai/orig-<slug>-<w>.{webp,jpg} originals for the AI lab (content/ai-lab.json)
+  assets/ai/orig-<slug>-<w>.{webp,jpg} source paintings for the AI lab (content/ai-lab.json)
   remix/<name>/index.html, og/remix-<name>.jpg   one share page + card per AI remix
   index.html                           fills the <!-- gen:... --> blocks
 
-SITE_URL comes from site.config.json (absolute og:image / og:url / canonical).
+SITE_URL and NOINDEX come from site.config.json, or from site.config.prod.json
+when --prod is passed (no hand-editing required).
 """
 import html, json, re, sys
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-ROOT = Path(__file__).resolve().parent.parent
+def _argv_root():
+    if "--root" in sys.argv:
+        i = sys.argv.index("--root")
+        if i + 1 >= len(sys.argv):
+            raise SystemExit("build_works.py: --root needs a path")
+        return Path(sys.argv[i + 1]).resolve()
+    return Path(__file__).resolve().parent.parent
+
+ROOT = _argv_root()
 SITE = ROOT / "site"
-CFG = json.loads((ROOT / "site.config.json").read_text())
+PAGES_ONLY = "--pages-only" in sys.argv
+PROD = "--prod" in sys.argv
+_CFG_NAME = "site.config.prod.json" if PROD else "site.config.json"
+CFG = json.loads((ROOT / _CFG_NAME).read_text())
 SITE_URL = CFG["SITE_URL"].rstrip("/")
 NOINDEX = bool(CFG.get("NOINDEX"))
-PAGES_ONLY = "--pages-only" in sys.argv   # skip image/card rendering (CI uses this: encoders and fonts differ by machine)
+if PROD:
+    if SITE_URL != "https://itsastudio.org":
+        raise SystemExit(f"--prod SITE_URL must be https://itsastudio.org, got {SITE_URL}")
+    if NOINDEX:
+        raise SystemExit("--prod requires NOINDEX false")
+
 DATA = json.loads((ROOT / "content" / "works.json").read_text())
 LAB = json.loads((ROOT / "content" / "ai-lab.json").read_text(encoding="utf-8"))
-WORKS = DATA["works"]
-HERO = DATA["hero"]
 CATALOG = json.loads((ROOT / "content" / "catalog.json").read_text(encoding="utf-8"))
 WORK_BY_SLUG = {w["slug"]: w for w in CATALOG["works"]}
+STUDENTS_BY_CODE = {s["code"]: s for s in CATALOG["students"]}
+
+def load_granted_works():
+    """Works come from catalog.json; works.json must have a row for each, and
+    only students with consent_status == 'granted' are included."""
+    meta = {w["slug"]: w for w in DATA["works"]}
+    missing = [slug for slug in meta if slug not in WORK_BY_SLUG]
+    if missing:
+        raise SystemExit("works.json has no catalog row for: " + ", ".join(missing))
+    granted = []
+    for row in CATALOG["works"]:
+        slug = row["slug"]
+        if slug not in meta:
+            raise SystemExit(f"catalog work {slug} has no works.json row")
+        code = row.get("student_code") or ""
+        student = STUDENTS_BY_CODE.get(code)
+        if not student:
+            raise SystemExit(f"catalog work {slug} has unknown student {code!r}")
+        if student["consent_status"] != "granted":
+            continue
+        item = dict(meta[slug])
+        # catalog is the source for identity; works.json holds titles/src
+        item["student_code"] = code
+        item["class_slug"] = row.get("class_slug") or "unassigned"
+        granted.append(item)
+    return granted
+
+WORKS = load_granted_works()
+_configured_hero = DATA["hero"]
+if any(w["slug"] == _configured_hero for w in WORKS):
+    HERO = _configured_hero
+elif WORKS:
+    HERO = WORKS[0]["slug"]
+    print(f"hero {_configured_hero} is not granted; using {HERO}", file=sys.stderr)
+else:
+    raise SystemExit("no granted works to build")
 
 PAPER = (243, 238, 228); INK = (26, 22, 18); MUTE = (106, 100, 92); ORIG = (15, 110, 98)
 STUDIO_EN, STUDIO_ZH = "It is a studio", "一个工作室"
@@ -268,7 +323,7 @@ def work_page(w, i):
   {feedback_block("work", p, only={"work", "portfolio", "other"})}
   <footer>
     <p>{t2("Student paintings shown with no names or signatures. Children's faces are softly blurred where shown.", "学生作品不含姓名或签名，照片中朝向镜头的孩子面部已做轻度柔化。")}</p>
-    <p><a href="{p}index.html">{t2("Back to It is a studio", "返回一个工作室")}</a></p>
+    <p><a class="back-link" href="{p}index.html">{t2("Back to It is a studio", "返回一个工作室")}</a></p>
   </footer>
   <script src="{p}js/i18n.js"></script>
   <script src="{p}js/share.js"></script>
@@ -298,8 +353,13 @@ def tile(w, prefix=""):
 def catalog_filters():
     chips = ['<button type="button" class="filter-chip is-on" data-filter="all" aria-pressed="true">' + t2("All works", "全部作品") + "</button>"]
     chips.append('<button type="button" class="filter-chip" data-filter="class" data-value="unassigned" aria-pressed="false">' + t2("Class: Unassigned", "班级：未分班") + "</button>")
-    for st in CATALOG["students"]:
-        code = st["code"]
+    codes = []
+    seen = set()
+    for w in WORKS:
+        code, _ = catalog_meta(w)
+        if code and code not in seen:
+            seen.add(code); codes.append(code)
+    for code in codes:
         chips.append(f'<a class="filter-chip filter-link" href="student/{code}/">{t2("Student " + code, "学生 " + code)}</a>')
     return ('<div class="catalog-bar" data-catalog-bar>'
             '<p class="catalog-note">' + t2(
@@ -475,7 +535,7 @@ def remix_page(w, r, all_remixes):
   {feedback_block("remix", p, only={"remix", "ai-lab", "other"})}
   <footer>
     <p>{t2("Every AI image is labeled \u201cAI remix of a student painting\u201d and is never presented as a child's own work. No uploads: these remixes were made in advance.", "每张 AI 图都标明「学生作品的 AI 再创作」，不会被当成孩子的作品。不接受上传：这些再创作都是事先做好的。")}</p>
-    <p><a href="{p}index.html">{t2("Back to It is a studio", "返回一个工作室")}</a></p>
+    <p><a class="back-link" href="{p}index.html">{t2("Back to It is a studio", "返回一个工作室")}</a></p>
   </footer>
   <script src="{p}js/i18n.js"></script>
   <script src="{p}js/share.js"></script>
@@ -596,7 +656,7 @@ def catalog_list_page(kind, ident, title_en, title_zh, intro_en, intro_zh, items
       <p>{t2(intro_en, intro_zh)}</p>
     </header>
     <div class="works">{tiles}</div>
-    <p><a href="{p}index.html#portfolio">{t2("Back to the portfolio", "返回作品集")}</a></p>
+    <p><a class="back-link" href="{p}index.html#portfolio">{t2("Back to the portfolio", "返回作品集")}</a></p>
   </main>
   <footer>
     <p>{t2("Student paintings shown with no names or signatures. Children\'s faces are softly blurred where shown.", "学生作品不含姓名或签名，照片中朝向镜头的孩子面部已做轻度柔化。")}</p>
@@ -635,12 +695,23 @@ def main():
         d = SITE / "work" / w["slug"]; d.mkdir(parents=True, exist_ok=True)
         (d / "index.html").write_text(work_page(w, i), encoding="utf-8")
     prune("work", {w["slug"] for w in WORKS})
-    if not PAGES_ONLY:
-        live = {w["slug"] for w in WORKS}
-        for f in (SITE / "assets" / "works").glob("*"):
-            if f.name.rsplit("-", 1)[0] not in live: f.unlink()
-        for f in (SITE / "og").glob("*.jpg"):
-            if f.stem not in {"home", "wechat-share-300"} and not f.stem.startswith("remix-") and f.stem not in live: f.unlink()
+    live = {w["slug"] for w in WORKS}
+    lab_sources = set()
+    for lab in LAB["works"]:
+        lab_sources.add(lab["slug"] + "-source")
+    for f in (SITE / "assets" / "works").glob("*"):
+        stem = f.name.rsplit(".", 1)[0]
+        prefix = stem.rsplit("-", 1)[0]
+        if stem.endswith("-source"):
+            # keep lab source paintings; drop portfolio sources that are not granted
+            if prefix not in live and stem not in lab_sources:
+                f.unlink()
+            continue
+        if prefix not in live:
+            f.unlink()
+    for f in (SITE / "og").glob("*.jpg"):
+        if f.stem not in {"home", "wechat-share-300"} and not f.stem.startswith("remix-") and f.stem not in live:
+            f.unlink()
     names = set()
     for w in LAB["works"]:
         orig = lab_orig(w)
@@ -654,25 +725,33 @@ def main():
     for w in WORKS:
         code, _ = catalog_meta(w)
         by_student.setdefault(code, []).append(w)
+    student_keep = set()
     for st in CATALOG["students"]:
         code = st["code"]
-        d = SITE / "student" / code; d.mkdir(parents=True, exist_ok=True)
         items = by_student.get(code, [])
+        if not items:
+            continue
+        student_keep.add(code)
+        d = SITE / "student" / code; d.mkdir(parents=True, exist_ok=True)
         (d / "index.html").write_text(catalog_list_page(
             "student", code, f"Student {code}", f"学生 {code}",
             f"Works tagged with placeholder code {code}. We do not yet know which child this is. Shared with parent consent.",
             f"编号 {code} 是占位编号，我们还不知道对应哪位学生。作品经家长同意分享。",
             items), encoding="utf-8")
-    prune("student", {st["code"] for st in CATALOG["students"]})
+    prune("student", student_keep)
+    class_keep = set()
     for cl in CATALOG["classes"]:
-        d = SITE / "class" / cl["slug"]; d.mkdir(parents=True, exist_ok=True)
         items = [w for w in WORKS if catalog_meta(w)[1] == cl["slug"]]
+        if not items:
+            continue
+        class_keep.add(cl["slug"])
+        d = SITE / "class" / cl["slug"]; d.mkdir(parents=True, exist_ok=True)
         (d / "index.html").write_text(catalog_list_page(
             "class", cl["slug"], cl["name_en"] + " class", cl["name_zh"],
             cl["schedule_text"] or "Class details to be assigned.",
             "班级信息待补充。作品经家长同意分享。",
             items), encoding="utf-8")
-    prune("class", {c["slug"] for c in CATALOG["classes"]})
+    prune("class", class_keep)
     idx = SITE / "index.html"; text = idx.read_text(encoding="utf-8")
     home_meta = og_meta(f"{STUDIO_EN} / {STUDIO_ZH} · Kids' art classes in Bothell, WA",
                         "Kids' art classes in Bothell, WA: ages 4-6, 7-10 and 11+, in small groups. See the student portfolio and ask about classes on WeChat.",
