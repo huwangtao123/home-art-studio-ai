@@ -21,6 +21,8 @@ jobs:
         run: python3 scripts/build_works.py --pages-only && git diff --exit-code
       - name: Consent is applied at build time (hero share cards and lab sources)
         run: python3 scripts/test_consent_build.py
+      - name: Worker /media/ route (mock R2 and D1)
+        run: node scripts/test_worker_media.mjs
       - name: Production config dry-run
         run: |
           tmp=$(mktemp -d)

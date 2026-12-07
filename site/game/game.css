@@ -12,7 +12,7 @@ body.game-page .game-shell{height:100%}
 .game-shell .hud p{margin:0}
 .game-shell .sound{font-size:.85rem}
 .game-shell .hint{text-align:center;margin:.35rem 0;font-size:.95rem;flex:0 0 auto}
-.game-shell .board{position:relative;flex:1 1 auto;min-height:240px;width:100%;background:#3daadc;background-image:url("board-bg.jpg");background-size:cover;background-position:center;border:1px solid #1a1612;overflow:hidden;touch-action:none}
+.game-shell .board{position:relative;flex:1 1 auto;min-height:240px;width:100%;background:#3daadc;background-image:url("../media/game/board-bg.jpg");background-size:cover;background-position:center;border:1px solid #1a1612;overflow:hidden;touch-action:none}
 .game-shell .hang{position:absolute;transform:translate(-50%,-50%);background:none;border:0;padding:0;cursor:pointer;min-width:48px;min-height:48px;-webkit-tap-highlight-color:transparent;animation:sway 3.2s ease-in-out infinite;z-index:1}
 .game-shell .hang img{width:100%;height:auto;display:block;pointer-events:none;background:transparent;filter:drop-shadow(0 2px 4px rgba(16,40,70,.28))}
 .game-shell .hang:active{transform:translate(-50%,-50%) scale(.94)}

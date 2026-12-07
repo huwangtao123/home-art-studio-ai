@@ -7,8 +7,13 @@
   // commit them. Cron 15 * * * * cleans feedback hashes. This branch is
   // built for the preview host only (see site.config.json). Do not deploy a
   // preview-config build to the production Worker.
-  // R2 is not enabled on this account (dashboard / billing). Images stay in
-  // site/assets until a private bucket can be created without a paid plan.
+  // Photos and video are not in ./site. They live in two private R2 buckets (no r2.dev URL,
+  // no custom domain): home-art-studio-variants (read by the Worker as binding MEDIA and served
+  // at /media/<key>, consent-gated via D1) and home-art-studio-originals (not bound to anything).
+  // MEDIA is bound to the PREVIEW Worker only (home-art-studio-ai-preview, via the API). It is
+  // deliberately NOT listed below: adding r2_buckets here would bind it to the production Worker
+  // on the next `wrangler deploy` from main. Before merging, bind MEDIA on production first
+  // (see README "Merge checklist"); until then production would serve no images.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "home-art-studio-ai",
   "main": "src/worker.js",

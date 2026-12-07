@@ -43,18 +43,21 @@ LAB_FORBIDDEN = (
 )
 LAB_ALLOWED = "calico-cat-on-coral"
 
-OG_HOME = Path("site/og/home.jpg")
-OG_WECHAT = Path("site/og/wechat-share-300.jpg")
+OG_HOME = Path("media-stage/og/home.jpg")
+OG_WECHAT = Path("media-stage/og/wechat-share-300.jpg")
+HAVE_MEDIA = any((ROOT / "media-stage" / "studio").glob("*.jpg"))  # false in CI: photos live in R2, not in git
 
 
-def collect_hits(site: Path, needles: tuple[str, ...] | list[str] | str) -> list[str]:
+def collect_hits(dest: Path, needles: tuple[str, ...] | list[str] | str) -> list[str]:
+    """Look for the needles in file names and text under site/ and media-stage/ of the temp copy."""
     if isinstance(needles, str):
         needles = (needles,)
     hits = []
-    for p in site.rglob("*"):
+    paths = [p for sub in ("site", "media-stage") if (dest / sub).is_dir() for p in (dest / sub).rglob("*")]
+    for p in paths:
         if not p.is_file():
             continue
-        rel = str(p.relative_to(site))
+        rel = str(p.relative_to(dest))
         if p.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp", ".gif", ".mp4", ".woff", ".woff2", ".ico"}:
             if any(n in p.name for n in needles):
                 hits.append(f"file: {rel}")
@@ -79,6 +82,11 @@ def copy_tree() -> Path:
     dest = tmp / "site-src"
     ignore = shutil.ignore_patterns(".git", "preview", "__pycache__", "node_modules", ".cache")
     shutil.copytree(ROOT, dest, ignore=ignore, symlinks=True)
+    # Baseline build so the share cards exist (CI has no media-stage) and "before" hashes are real.
+    r = rebuild(dest)
+    if r.returncode != 0:
+        sys.stderr.write(r.stdout + r.stderr)
+        raise SystemExit("baseline rebuild failed")
     return dest
 
 
@@ -98,6 +106,29 @@ def deny_student(dest: Path, code: str) -> None:
 def rebuild(dest: Path) -> subprocess.CompletedProcess:
     cmd = [sys.executable, str(dest / "scripts" / "build_works.py"), "--root", str(dest), "--pages-only"]
     return subprocess.run(cmd, capture_output=True, text=True)
+
+
+def manifest_hits(dest: Path, needle: str, deny_code: str) -> list[str]:
+    """A stale media manifest must be caught, and a regenerated one must not list the denied work."""
+    hits = []
+    check = [sys.executable, str(dest / "scripts" / "check_links.py")]
+    r = subprocess.run(check, capture_output=True, text=True)
+    if r.returncode == 0 or "who is not granted" not in r.stdout:
+        hits.append("check_links.py did not flag the stale media manifest after consent was withdrawn:\n" + r.stdout + r.stderr)
+    if HAVE_MEDIA:
+        up = [sys.executable, str(dest / "scripts" / "upload_r2_media.py")]
+        r = subprocess.run(up + ["--manifest"], capture_output=True, text=True)
+        if r.returncode != 0:
+            hits.append("upload_r2_media.py --manifest failed after the rebuild:\n" + r.stdout + r.stderr)
+        else:
+            m = json.loads((dest / "content" / "media-manifest.json").read_text(encoding="utf-8"))
+            for o in m["objects"] + m["originals"]:
+                if o["student"] == deny_code or needle in o["key"]:
+                    hits.append(f"regenerated manifest still lists {o['key']}")
+            r = subprocess.run(check, capture_output=True, text=True)
+            if r.returncode != 0:
+                hits.append("check_links.py fails after regenerating the manifest:\n" + r.stdout + r.stderr)
+    return hits
 
 
 def case_hero() -> str:
@@ -133,7 +164,8 @@ def case_hero() -> str:
             return f"og/home.jpg hash did not change after withdrawing {HERO_CODE} ({hash_home_0})"
         if hash_wechat_0 == hash_wechat_1:
             return f"og/wechat-share-300.jpg hash did not change after withdrawing {HERO_CODE} ({hash_wechat_0})"
-        hits = collect_hits(dest / "site", HERO_SLUG)
+        hits = collect_hits(dest, HERO_SLUG)
+        hits += manifest_hits(dest, HERO_SLUG, deny_code=HERO_CODE)
         if (dest / "site" / "student" / HERO_CODE / "index.html").exists():
             hits.append(f"student page still exists: student/{HERO_CODE}/index.html")
         # The fallback work must actually appear as the hero.
@@ -163,7 +195,8 @@ def case_lab() -> str:
         if r.returncode != 0:
             sys.stderr.write(r.stdout + r.stderr)
             return "lab rebuild failed"
-        hits = collect_hits(dest / "site", LAB_FORBIDDEN)
+        hits = collect_hits(dest, LAB_FORBIDDEN)
+        hits += manifest_hits(dest, "three-cats", deny_code=LAB_CODE)
         # Character / clip pages or files should be gone; calico may remain.
         site = dest / "site"
         if (site / "remix" / "three-cats-gouache" / "index.html").exists():

@@ -3,16 +3,22 @@
 //   GET  /api/feedback/status   { enabled: true } only when the DB binding exists
 //   GET  /api/feedback/summary  totals + recent comments; needs "Authorization: Bearer <FEEDBACK_READ_TOKEN>"
 //   GET  /api/catalog/status|works|students|classes  public catalog (consent-filtered)
-// Other /api/* paths return 404 JSON. The D1 binding is attached to both the preview
-// Worker and the production Worker. Without a DB binding, POST/summary answer 503 and
-// status returns { enabled: false }, so the on-page form stays hidden.
+// Other /api/* paths return 404 JSON. The D1 binding is shared by the preview and production
+// Workers. Without a DB binding, POST/summary answer 503 and status returns { enabled: false },
+// so the on-page form stays hidden. The MEDIA (R2) binding is on the preview Worker only for now;
+// without it /media/* returns 404.
 // Privacy: no names, emails or raw IPs are stored. The client IP is only used as a salted SHA-256
 // (salt = secret FEEDBACK_SALT) for a per-visitor rate limit, kept at most 24 hours, then nulled;
 // emails and phone numbers typed into a comment are replaced with [removed] before storage.
 // A scheduled cron (and the same cleanup on insert) clears stale ip_hash values
 // and deletes rows older than 180 days. There is also a global cap of 500 new rows per 24 hours.
-// Full-resolution source paintings live in content/sources/ and are not published.
-// Requests for *-source.jpg (or .jpeg/.png/.webp) and for /originals/ return 404.
+// GET|HEAD /media/<key>  photo and video variants from the private R2 bucket bound as MEDIA
+//   (home-art-studio-variants). The bucket has no r2.dev URL and no custom domain; this route is the
+//   only way to read it. Each key must be listed in the bucket's _index.json with the student code
+//   that gates it, and that student must be consent_status = 'granted' in D1 (cached 60 s);
+//   anything else is 404. ETag, 304 and Range are handled here.
+// Full-resolution masters are in a second private bucket (home-art-studio-originals) that is NOT bound to
+// any Worker. Requests for *-source.jpg (or .jpeg/.png/.webp) and for /originals/ return 404.
 // Content-Type is also set here by file extension so a mis-typed
 // assets upload cannot serve HTML, CSS, JS, or media as octet-stream.
 const TYPES = {
@@ -217,8 +223,8 @@ function publicWork(row, origin) {
   return {
     ...row,
     page: `${origin}/work/${slug}/`,
-    image: `${origin}/assets/works/${slug}-640.jpg`,
-    image_webp: `${origin}/assets/works/${slug}-640.webp`,
+    image: `${origin}/media/works/${slug}-640.jpg`,
+    image_webp: `${origin}/media/works/${slug}-640.webp`,
   };
 }
 
@@ -303,6 +309,91 @@ async function api(request, env, url) {
   return json({ error: "not_found" }, 404);
 }
 
+// ---- /media/<key>: R2 variants, consent-gated -------------------------------------------------
+const MEDIA_KEY = /^[a-z0-9][a-z0-9._\/-]{0,200}$/;
+const MEDIA_TTL_MS = 60_000;
+let mediaIndexCache = { at: 0, keys: null };
+let grantedCache = { at: 0, codes: null };
+
+async function mediaIndex(env) {
+  const now = Date.now();
+  if (mediaIndexCache.keys && now - mediaIndexCache.at < MEDIA_TTL_MS) return mediaIndexCache.keys;
+  try {
+    const obj = await env.MEDIA.get("_index.json");
+    if (!obj) return mediaIndexCache.keys;
+    const doc = JSON.parse(await obj.text());
+    mediaIndexCache = { at: now, keys: doc && doc.keys ? doc.keys : {} };
+  } catch (_) {
+    // keep serving the last good index; with none, every key is 404
+  }
+  return mediaIndexCache.keys;
+}
+
+async function grantedStudents(env) {
+  const now = Date.now();
+  if (grantedCache.codes && now - grantedCache.at < MEDIA_TTL_MS) return grantedCache.codes;
+  const db = catalogDb(env);
+  if (!db) return new Set();
+  try {
+    const rs = await db.prepare("SELECT code FROM students WHERE consent_status = 'granted'").all();
+    grantedCache = { at: now, codes: new Set((rs.results || []).map((r) => r.code)) };
+    return grantedCache.codes;
+  } catch (_) {
+    return new Set(); // fail closed, and do not cache the failure
+  }
+}
+
+function mediaNotFound() {
+  return new Response("Not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
+}
+
+async function mediaResponse(request, env, url) {
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return new Response("Method not allowed", { status: 405, headers: { allow: "GET, HEAD" } });
+  }
+  if (!env.MEDIA) return mediaNotFound();
+  let key;
+  try { key = decodeURIComponent(url.pathname.slice("/media/".length)); } catch (_) { return mediaNotFound(); }
+  if (!MEDIA_KEY.test(key) || key.includes("..") || key.includes("//") || key.startsWith("_")) return mediaNotFound();
+  const index = await mediaIndex(env);
+  if (!index || !Object.prototype.hasOwnProperty.call(index, key)) return mediaNotFound();
+  const owner = index[key];
+  if (owner !== null && !(await grantedStudents(env)).has(owner)) return mediaNotFound();
+
+  const headers = new Headers();
+  const type = typeFor(key);
+  if (!type) return mediaNotFound();
+  headers.set("Content-Type", type);
+  headers.set("Cache-Control", "public, max-age=3600");
+  headers.set("X-Content-Type-Options", "nosniff");
+  headers.set("Accept-Ranges", "bytes");
+
+  if (request.method === "HEAD") {
+    const head = await env.MEDIA.head(key);
+    if (!head) return mediaNotFound();
+    headers.set("ETag", head.httpEtag);
+    headers.set("Content-Length", String(head.size));
+    return new Response(null, { status: 200, headers });
+  }
+  const obj = await env.MEDIA.get(key, { onlyIf: request.headers, range: request.headers });
+  if (!obj) return mediaNotFound();
+  headers.set("ETag", obj.httpEtag);
+  if (!("body" in obj) || obj.body === undefined) return new Response(null, { status: 304, headers });
+  let status = 200;
+  let length = obj.size;
+  // R2 reports a range even when no Range header was sent, so only answer 206 when one was.
+  if (obj.range && request.headers.has("range")) {
+    const r = obj.range;
+    let offset = r.offset || 0;
+    length = r.length !== undefined ? r.length : obj.size - offset;
+    if (r.suffix !== undefined) { length = Math.min(r.suffix, obj.size); offset = obj.size - length; }
+    status = 206;
+    headers.set("Content-Range", `bytes ${offset}-${offset + length - 1}/${obj.size}`);
+  }
+  headers.set("Content-Length", String(length));
+  return new Response(obj.body, { status, headers });
+}
+
 // Hosts that should permanently land on the production apex. Preview hosts
 // (preview.itsastudio.org and home-art-studio-ai-preview.smartclaw.workers.dev)
 // are not in this list and are unaffected.
@@ -346,6 +437,9 @@ export default {
       /.+-source\.(jpe?g|png|webp)$/.test(leaf)
     ) {
       return new Response("Not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
+    }
+    if (url.pathname.startsWith("/media/")) {
+      return mediaResponse(request, env, url);
     }
     const res = await env.ASSETS.fetch(request);
     const type = typeFor(url.pathname);

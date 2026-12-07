@@ -1,116 +1,1486 @@
 {
-  "media": "assets",
-  "r2_enabled": false,
-  "bucket": null,
-  "note": "R2 is not enabled on account ee69e06b834236849d1f185498d94678 (API 403 code 10042). Enabling typically requires a payment method even for the free allotment, so it was not enabled. Images remain in site/assets. When a private bucket is available, upload public/ variants only; never serve originals/.",
-  "works": [
-    {
-      "slug": "purple-cat-on-turquoise",
-      "student_code": "S01",
-      "class_slug": "unassigned",
-      "asset_path": "content/sources/purple-cat-on-turquoise.jpg",
-      "public_prefix": "public/works/purple-cat-on-turquoise",
-      "originals_prefix": "originals/works/purple-cat-on-turquoise",
-      "ai_remix": false,
-      "note": "Served from site/assets until R2 is enabled. originals/ must never be served.",
-      "public_url": "/assets/works/purple-cat-on-turquoise-640.jpg",
-      "source_path": "content/sources/purple-cat-on-turquoise.jpg"
-    },
-    {
-      "slug": "portrait-with-glasses",
-      "student_code": "S02",
-      "class_slug": "unassigned",
-      "asset_path": "content/sources/portrait-with-glasses.jpg",
-      "public_prefix": "public/works/portrait-with-glasses",
-      "originals_prefix": "originals/works/portrait-with-glasses",
-      "ai_remix": false,
-      "note": "Served from site/assets until R2 is enabled. originals/ must never be served.",
-      "public_url": "/assets/works/portrait-with-glasses-640.jpg",
-      "source_path": "content/sources/portrait-with-glasses.jpg"
-    },
-    {
-      "slug": "love-mom-portrait",
-      "student_code": "S03",
-      "class_slug": "unassigned",
-      "asset_path": "content/sources/love-mom-portrait.jpg",
-      "public_prefix": "public/works/love-mom-portrait",
-      "originals_prefix": "originals/works/love-mom-portrait",
-      "ai_remix": false,
-      "note": "Served from site/assets until R2 is enabled. originals/ must never be served.",
-      "public_url": "/assets/works/love-mom-portrait-640.jpg",
-      "source_path": "content/sources/love-mom-portrait.jpg"
-    },
-    {
-      "slug": "mothers-day-portrait",
-      "student_code": "S04",
-      "class_slug": "unassigned",
-      "asset_path": "content/sources/mothers-day-portrait.jpg",
-      "public_prefix": "public/works/mothers-day-portrait",
-      "originals_prefix": "originals/works/mothers-day-portrait",
-      "ai_remix": false,
-      "note": "Served from site/assets until R2 is enabled. originals/ must never be served.",
-      "public_url": "/assets/works/mothers-day-portrait-640.jpg",
-      "source_path": "content/sources/mothers-day-portrait.jpg"
-    },
-    {
-      "slug": "red-sofa",
-      "student_code": "S05",
-      "class_slug": "unassigned",
-      "asset_path": "content/sources/red-sofa.jpg",
-      "public_prefix": "public/works/red-sofa",
-      "originals_prefix": "originals/works/red-sofa",
-      "ai_remix": false,
-      "note": "Served from site/assets until R2 is enabled. originals/ must never be served.",
-      "public_url": "/assets/works/red-sofa-640.jpg",
-      "source_path": "content/sources/red-sofa.jpg"
-    },
-    {
-      "slug": "mid-autumn-lanterns",
-      "student_code": "S06",
-      "class_slug": "unassigned",
-      "asset_path": "content/sources/mid-autumn-lanterns.jpg",
-      "public_prefix": "public/works/mid-autumn-lanterns",
-      "originals_prefix": "originals/works/mid-autumn-lanterns",
-      "ai_remix": false,
-      "note": "Served from site/assets until R2 is enabled. originals/ must never be served.",
-      "public_url": "/assets/works/mid-autumn-lanterns-640.jpg",
-      "source_path": "content/sources/mid-autumn-lanterns.jpg"
-    },
-    {
-      "slug": "bow-bedroom",
-      "student_code": "S07",
-      "class_slug": "unassigned",
-      "asset_path": "content/sources/bow-bedroom.jpg",
-      "public_prefix": "public/works/bow-bedroom",
-      "originals_prefix": "originals/works/bow-bedroom",
-      "ai_remix": false,
-      "note": "Served from site/assets until R2 is enabled. originals/ must never be served.",
-      "public_url": "/assets/works/bow-bedroom-640.jpg",
-      "source_path": "content/sources/bow-bedroom.jpg"
-    },
-    {
-      "slug": "living-room",
-      "student_code": "S08",
-      "class_slug": "unassigned",
-      "asset_path": "content/sources/living-room.jpg",
-      "public_prefix": "public/works/living-room",
-      "originals_prefix": "originals/works/living-room",
-      "ai_remix": false,
-      "note": "Served from site/assets until R2 is enabled. originals/ must never be served.",
-      "public_url": "/assets/works/living-room-640.jpg",
-      "source_path": "content/sources/living-room.jpg"
-    },
-    {
-      "slug": "night-cafe-study",
-      "student_code": "S09",
-      "class_slug": "unassigned",
-      "asset_path": "content/sources/night-cafe-study.jpg",
-      "public_prefix": "public/works/night-cafe-study",
-      "originals_prefix": "originals/works/night-cafe-study",
-      "ai_remix": false,
-      "note": "Served from site/assets until R2 is enabled. originals/ must never be served.",
-      "public_url": "/assets/works/night-cafe-study-640.jpg",
-      "source_path": "content/sources/night-cafe-study.jpg"
-    }
-  ]
+ "_note": "Generated by scripts/upload_r2_media.py --manifest. Do not edit by hand. Objects whose student is not granted are never listed. student null = not tied to one child's work (studio photos, home/WeChat cards).",
+ "r2_enabled": true,
+ "buckets": {
+  "variants": "home-art-studio-variants",
+  "originals": "home-art-studio-originals"
+ },
+ "bindings": {
+  "preview Worker home-art-studio-ai-preview": {
+   "MEDIA": "home-art-studio-variants"
+  }
+ },
+ "public_path": "/media/",
+ "public_access": "none: no r2.dev URL, no custom domain; objects are only readable through the Worker binding",
+ "objects": [
+  {
+   "key": "ai/calico-clay-640.jpg",
+   "bytes": 58195,
+   "sha256": "11bef0678f84bc15b1c29156a12fb5e3ac277f8ae0dca779a6caf99587480ced",
+   "content_type": "image/jpeg",
+   "student": "S11",
+   "w": 480,
+   "h": 640
+  },
+  {
+   "key": "ai/calico-clay-640.webp",
+   "bytes": 35864,
+   "sha256": "6905c8b0ebf579bd452ee5f878bf208d1b4d0c16c5bc2a93421acbd4343253c3",
+   "content_type": "image/webp",
+   "student": "S11",
+   "w": 480,
+   "h": 640
+  },
+  {
+   "key": "ai/calico-clay.jpg",
+   "bytes": 180186,
+   "sha256": "dab75fa0d0b73755333827ec2a84c605ca21a6db4580e79e2bb59e737fb09fe3",
+   "content_type": "image/jpeg",
+   "student": "S11",
+   "w": 864,
+   "h": 1152
+  },
+  {
+   "key": "ai/calico-watercolor-640.jpg",
+   "bytes": 51261,
+   "sha256": "10751fa25ac2a14f9e0602625a0d223b1ae180b22405622e3797ab3e6a9b7b45",
+   "content_type": "image/jpeg",
+   "student": "S11",
+   "w": 480,
+   "h": 640
+  },
+  {
+   "key": "ai/calico-watercolor-640.webp",
+   "bytes": 25740,
+   "sha256": "b244dc617319d190cc61ccb97e55310a05265b3ec7c669dfba8ec09b1a157c9f",
+   "content_type": "image/webp",
+   "student": "S11",
+   "w": 480,
+   "h": 640
+  },
+  {
+   "key": "ai/calico-watercolor.jpg",
+   "bytes": 167981,
+   "sha256": "c78d1053d0cb90b638bab341cf94989c684dafab7c793c5f3d068eeb2bb7ef2b",
+   "content_type": "image/jpeg",
+   "student": "S11",
+   "w": 864,
+   "h": 1152
+  },
+  {
+   "key": "ai/hood-cat-clip-poster.jpg",
+   "bytes": 101602,
+   "sha256": "8baba15301301249f1991972492d375185b9240ea9dd0c640aad1c4020d26ae1",
+   "content_type": "image/jpeg",
+   "student": "S10",
+   "w": 1280,
+   "h": 720
+  },
+  {
+   "key": "ai/hood-cat-clip.mp4",
+   "bytes": 565736,
+   "sha256": "c25d204f48e02e77dfacc4ff8bd25ef66ec0cb7f32dc780ec09c7f176a9aea4d",
+   "content_type": "video/mp4",
+   "student": "S10"
+  },
+  {
+   "key": "ai/hood-cat-sheet-640.jpg",
+   "bytes": 28713,
+   "sha256": "0a1cae3618dc290378c6db46c98474cf0553c5d2a6ef976979938a26f324c8da",
+   "content_type": "image/jpeg",
+   "student": "S10",
+   "w": 640,
+   "h": 360
+  },
+  {
+   "key": "ai/hood-cat-sheet-640.webp",
+   "bytes": 15322,
+   "sha256": "3f79487262686e14710ba077dd3bf361720df185f103d50b1bffe2e9094072b4",
+   "content_type": "image/webp",
+   "student": "S10",
+   "w": 640,
+   "h": 360
+  },
+  {
+   "key": "ai/hood-cat-sheet.jpg",
+   "bytes": 77622,
+   "sha256": "17774b81b77ca51d3d2aa7108fcf8a983311b377ca8d989061fa9b2976915490",
+   "content_type": "image/jpeg",
+   "student": "S10",
+   "w": 1280,
+   "h": 720
+  },
+  {
+   "key": "ai/orig-calico-cat-on-coral-1024.jpg",
+   "bytes": 63287,
+   "sha256": "055ee1c512233962c629a27d5f468e38bb9fa28d1291d5da3567bb6652cf303b",
+   "content_type": "image/jpeg",
+   "student": "S11",
+   "w": 597,
+   "h": 807
+  },
+  {
+   "key": "ai/orig-calico-cat-on-coral-640.jpg",
+   "bytes": 63287,
+   "sha256": "055ee1c512233962c629a27d5f468e38bb9fa28d1291d5da3567bb6652cf303b",
+   "content_type": "image/jpeg",
+   "student": "S11",
+   "w": 597,
+   "h": 807
+  },
+  {
+   "key": "ai/orig-calico-cat-on-coral-640.webp",
+   "bytes": 25064,
+   "sha256": "8734292b5b74a60dd6e63a84af89d888123927660e867bf2dc798197a0d707b8",
+   "content_type": "image/webp",
+   "student": "S11",
+   "w": 597,
+   "h": 807
+  },
+  {
+   "key": "ai/orig-three-cats-on-pink-1024.jpg",
+   "bytes": 94726,
+   "sha256": "734c9a9e2d38512e7fb6dd8cc0331e13ceea92db5b0eae92b5cd2fc90b1e9e30",
+   "content_type": "image/jpeg",
+   "student": "S10",
+   "w": 875,
+   "h": 658
+  },
+  {
+   "key": "ai/orig-three-cats-on-pink-640.jpg",
+   "bytes": 52302,
+   "sha256": "18ca9f8fca01a70b3033a7400af13beb14525d1d5716642e9d908ae5aa2e9eec",
+   "content_type": "image/jpeg",
+   "student": "S10",
+   "w": 640,
+   "h": 481
+  },
+  {
+   "key": "ai/orig-three-cats-on-pink-640.webp",
+   "bytes": 26438,
+   "sha256": "c2186892264e8d71d0b9ebad8897037aad0ec8b2775f11fad1cf325f0c94d118",
+   "content_type": "image/webp",
+   "student": "S10",
+   "w": 640,
+   "h": 481
+  },
+  {
+   "key": "ai/three-cats-clay-640.jpg",
+   "bytes": 57420,
+   "sha256": "a85c046b22a1a570721e0146547b50d6a412f737439c40e40bd9ca55e0da6254",
+   "content_type": "image/jpeg",
+   "student": "S10",
+   "w": 640,
+   "h": 480
+  },
+  {
+   "key": "ai/three-cats-clay-640.webp",
+   "bytes": 33296,
+   "sha256": "05167f944075d06888cc37639cafc23f7d0b6b96e1e8431878138e2bc70cf326",
+   "content_type": "image/webp",
+   "student": "S10",
+   "w": 640,
+   "h": 480
+  },
+  {
+   "key": "ai/three-cats-clay.jpg",
+   "bytes": 160635,
+   "sha256": "2a330afd290e163cb076bb7b9fba23c37bc40faa346facd389a58ff5b404af36",
+   "content_type": "image/jpeg",
+   "student": "S10",
+   "w": 1152,
+   "h": 864
+  },
+  {
+   "key": "ai/three-cats-gouache-640.jpg",
+   "bytes": 44923,
+   "sha256": "d04f5bd03a8aebc5e05a7a77a9d072518e7d2cb185437eb030ab65cf508a234e",
+   "content_type": "image/jpeg",
+   "student": "S10",
+   "w": 640,
+   "h": 480
+  },
+  {
+   "key": "ai/three-cats-gouache-640.webp",
+   "bytes": 22674,
+   "sha256": "0f7187681d76ee04e50603a398be734c8e219c9717f9f4749186a04c197e832d",
+   "content_type": "image/webp",
+   "student": "S10",
+   "w": 640,
+   "h": 480
+  },
+  {
+   "key": "ai/three-cats-gouache.jpg",
+   "bytes": 145934,
+   "sha256": "e9f110d14ab3ef5c7ec21c2ee523cc8a3263e4d23439ce491b87a14c8db56527",
+   "content_type": "image/jpeg",
+   "student": "S10",
+   "w": 1152,
+   "h": 864
+  },
+  {
+   "key": "ai/three-cats-riso-640.jpg",
+   "bytes": 59597,
+   "sha256": "36dfc6ae10935f8fdd2570f651f4ef34e91e9c97b7f509d4a1b946d122bb1e99",
+   "content_type": "image/jpeg",
+   "student": "S10",
+   "w": 640,
+   "h": 480
+  },
+  {
+   "key": "ai/three-cats-riso-640.webp",
+   "bytes": 36580,
+   "sha256": "02d9d34fe58cf068bd9ba4e6b5ab4fc3255c9e2bd111db034fcc01652d644bfb",
+   "content_type": "image/webp",
+   "student": "S10",
+   "w": 640,
+   "h": 480
+  },
+  {
+   "key": "ai/three-cats-riso.jpg",
+   "bytes": 211772,
+   "sha256": "f7bde510b4029dac9c4dd6f0691f8962df18bbc2f58870b2d5cb20fd3aa47a34",
+   "content_type": "image/jpeg",
+   "student": "S10",
+   "w": 1152,
+   "h": 864
+  },
+  {
+   "key": "game/board-bg.jpg",
+   "bytes": 181949,
+   "sha256": "a41860757d262da91338a6693af1f1a904349420c817edd7f5ee39f7cf9d95e3",
+   "content_type": "image/jpeg",
+   "student": "S06",
+   "w": 842,
+   "h": 960
+  },
+  {
+   "key": "game/lumi.webp",
+   "bytes": 27248,
+   "sha256": "52677fdf145dfa90d0bd2fe4a032454707a9a6576414159e8f6cd50334cedf7b",
+   "content_type": "image/webp",
+   "student": "S06",
+   "w": 280,
+   "h": 283
+  },
+  {
+   "key": "game/sprites/blue-drop.webp",
+   "bytes": 5074,
+   "sha256": "5d41d1cbca16aacaae781623dd12e8b313d33ae6ac9dc276aeebe6604176de7c",
+   "content_type": "image/webp",
+   "student": "S06",
+   "w": 108,
+   "h": 173
+  },
+  {
+   "key": "game/sprites/blue-square.webp",
+   "bytes": 3560,
+   "sha256": "e459c631a70b7691e35b29b0740718971ee9568cdb05001d1147c170d5961f7b",
+   "content_type": "image/webp",
+   "student": "S06",
+   "w": 85,
+   "h": 168
+  },
+  {
+   "key": "game/sprites/green-ball.webp",
+   "bytes": 3900,
+   "sha256": "d7895b64973d688841a491aad37e0d654b60405328fe2da0dc7627ca5021616d",
+   "content_type": "image/webp",
+   "student": "S06",
+   "w": 113,
+   "h": 173
+  },
+  {
+   "key": "game/sprites/green-fish.webp",
+   "bytes": 11894,
+   "sha256": "6de3b11b18903a81b6b58a41d938add9e0eed2b6e21670e3f1444738c4e7b404",
+   "content_type": "image/webp",
+   "student": "S06",
+   "w": 200,
+   "h": 177
+  },
+  {
+   "key": "game/sprites/green-flower.webp",
+   "bytes": 9182,
+   "sha256": "1a3da27b16d5945133c6c1b745746adcadd7458fbb14b898c312fa5541233217",
+   "content_type": "image/webp",
+   "student": "S06",
+   "w": 200,
+   "h": 181
+  },
+  {
+   "key": "game/sprites/midautumn.webp",
+   "bytes": 6610,
+   "sha256": "8b577269bace426c7a273eeca5ac37bf76aae1e5d23edd69e5250e6e1f7f6968",
+   "content_type": "image/webp",
+   "student": "S06",
+   "w": 154,
+   "h": 153
+  },
+  {
+   "key": "game/sprites/orange-moon.webp",
+   "bytes": 2034,
+   "sha256": "687c3941527f31ac2c062aef277ad3e1770fb862f8c2ded9411243536b50bccb",
+   "content_type": "image/webp",
+   "student": "S06",
+   "w": 54,
+   "h": 168
+  },
+  {
+   "key": "game/sprites/purple-circle.webp",
+   "bytes": 5616,
+   "sha256": "934421632544a87fa51ca873d2b68b62a167e2ce05ee4e22d1cd59c2c05b770d",
+   "content_type": "image/webp",
+   "student": "S06",
+   "w": 137,
+   "h": 178
+  },
+  {
+   "key": "game/sprites/purple-diamond.webp",
+   "bytes": 5446,
+   "sha256": "5d283ccf08a259a785c16287b0c5b82d0991c95d32010b6fe0259d55f37686a1",
+   "content_type": "image/webp",
+   "student": "S06",
+   "w": 127,
+   "h": 193
+  },
+  {
+   "key": "game/sprites/purple-heart.webp",
+   "bytes": 2454,
+   "sha256": "f6ff6afa74a52c53c7c3c680c0536572b78e82102df3bbec9cfa020a85c34e10",
+   "content_type": "image/webp",
+   "student": "S06",
+   "w": 58,
+   "h": 148
+  },
+  {
+   "key": "game/sprites/red-grid.webp",
+   "bytes": 8796,
+   "sha256": "b9467f4899e06ffa77eda4da78d573f7fc6d05fe739ea758e9b3186a02c896e3",
+   "content_type": "image/webp",
+   "student": "S06",
+   "w": 113,
+   "h": 200
+  },
+  {
+   "key": "game/sprites/red-horizontal.webp",
+   "bytes": 8870,
+   "sha256": "b7765d5b767db88eb47163ca39fd05e494e61bbf63f3f294c98a31506e982d18",
+   "content_type": "image/webp",
+   "student": "S06",
+   "w": 200,
+   "h": 167
+  },
+  {
+   "key": "game/sprites/stripe-ball.webp",
+   "bytes": 1896,
+   "sha256": "014e22ab17819f365cf88f9ff2f3dd84417d174ad82e4962c8c6226494eb20a4",
+   "content_type": "image/webp",
+   "student": "S06",
+   "w": 75,
+   "h": 76
+  },
+  {
+   "key": "game/sprites/white-flower.webp",
+   "bytes": 7712,
+   "sha256": "fdb28126f2f006535b130f2c105b56b1cf1e823e0a5e14f0d18b18340f37f1ff",
+   "content_type": "image/webp",
+   "student": "S06",
+   "w": 100,
+   "h": 200
+  },
+  {
+   "key": "game/sprites/yellow-diamond.webp",
+   "bytes": 6042,
+   "sha256": "32d634643b618396b14c78ae2b146f7d6657defbbafb1ca54ab7921c58918d2b",
+   "content_type": "image/webp",
+   "student": "S06",
+   "w": 74,
+   "h": 200
+  },
+  {
+   "key": "game/sprites/yellow-pink.webp",
+   "bytes": 8960,
+   "sha256": "bf15fff5c91f7eef879b751d9c42a36db5516584d2acef41014b0cf151c9416b",
+   "content_type": "image/webp",
+   "student": "S06",
+   "w": 155,
+   "h": 200
+  },
+  {
+   "key": "game/sprites/yellow-tube.webp",
+   "bytes": 1940,
+   "sha256": "f4c9656714cc5c7ba4deb93860f19f8207bc5d7904161a87a4bdc44788d42a60",
+   "content_type": "image/webp",
+   "student": "S06",
+   "w": 68,
+   "h": 157
+  },
+  {
+   "key": "og/bow-bedroom.jpg",
+   "bytes": 107485,
+   "sha256": "29b66b460bdad414222ab4268565cf75ab661f18d716326c2530de2cdc3405dc",
+   "content_type": "image/jpeg",
+   "student": "S07",
+   "w": 1200,
+   "h": 630
+  },
+  {
+   "key": "og/home.jpg",
+   "bytes": 100556,
+   "sha256": "e77bbcaa491d2d7ca675dafd1a471b30aca1d7cb805b7f303a230bca2226ad45",
+   "content_type": "image/jpeg",
+   "student": null,
+   "w": 1200,
+   "h": 630
+  },
+  {
+   "key": "og/living-room.jpg",
+   "bytes": 106305,
+   "sha256": "01a223d6c6ebf81e1bf725d9fd0ad02af4cc9dd3380d918176b90be2cbf30403",
+   "content_type": "image/jpeg",
+   "student": "S08",
+   "w": 1200,
+   "h": 630
+  },
+  {
+   "key": "og/love-mom-portrait.jpg",
+   "bytes": 74145,
+   "sha256": "25d9c3f1b7941526cb56c728b8b44c363b7b3e9690e5453b1ccf374713aaafd6",
+   "content_type": "image/jpeg",
+   "student": "S03",
+   "w": 1200,
+   "h": 630
+  },
+  {
+   "key": "og/mid-autumn-lanterns.jpg",
+   "bytes": 99873,
+   "sha256": "fbb24e728de7fe36d14a5d92d3b80489ec575dffadeb1bbd6509c522ec64770e",
+   "content_type": "image/jpeg",
+   "student": "S06",
+   "w": 1200,
+   "h": 630
+  },
+  {
+   "key": "og/mothers-day-portrait.jpg",
+   "bytes": 86572,
+   "sha256": "a8c0fa9fb55b0a70d0e206dfc1663fcc18bfdb1682a0414efc511c0c858da39e",
+   "content_type": "image/jpeg",
+   "student": "S04",
+   "w": 1200,
+   "h": 630
+  },
+  {
+   "key": "og/night-cafe-study.jpg",
+   "bytes": 93104,
+   "sha256": "962f4b41896154b4e4ed3f99fa67dc110ce8fd73f2b4e034fba3bcffb4d8aa92",
+   "content_type": "image/jpeg",
+   "student": "S09",
+   "w": 1200,
+   "h": 630
+  },
+  {
+   "key": "og/portrait-with-glasses.jpg",
+   "bytes": 89964,
+   "sha256": "77b81c6cab004d7e949e04db26e8ff786254c02771feb6afd51f1786c1d73fb0",
+   "content_type": "image/jpeg",
+   "student": "S02",
+   "w": 1200,
+   "h": 630
+  },
+  {
+   "key": "og/purple-cat-on-turquoise.jpg",
+   "bytes": 96250,
+   "sha256": "1fd5f3f774fdcd2ef2b44dd263543fbaabf9c3783e85bf4e42b15f7f161cbea4",
+   "content_type": "image/jpeg",
+   "student": "S01",
+   "w": 1200,
+   "h": 630
+  },
+  {
+   "key": "og/red-sofa.jpg",
+   "bytes": 112968,
+   "sha256": "77c77b57cef98ebac7ac4d43efbe351fc4982f434f2ed5647b2b7b32abeed24e",
+   "content_type": "image/jpeg",
+   "student": "S05",
+   "w": 1200,
+   "h": 630
+  },
+  {
+   "key": "og/remix-calico-clay.jpg",
+   "bytes": 102081,
+   "sha256": "7a0f0082c0b0975105052d97196ec089d7e80fa42e980ee423030d14405e5ab8",
+   "content_type": "image/jpeg",
+   "student": "S11",
+   "w": 1200,
+   "h": 630
+  },
+  {
+   "key": "og/remix-calico-watercolor.jpg",
+   "bytes": 94727,
+   "sha256": "f684d388667d853901675f32c4dceba95daa40fbd9582fe820e27ee77e29d92f",
+   "content_type": "image/jpeg",
+   "student": "S11",
+   "w": 1200,
+   "h": 630
+  },
+  {
+   "key": "og/remix-three-cats-clay.jpg",
+   "bytes": 101750,
+   "sha256": "6ea170969878ad85924c14224755b9d5b3e03a9e118ada88a7fc3b4c94756a02",
+   "content_type": "image/jpeg",
+   "student": "S10",
+   "w": 1200,
+   "h": 630
+  },
+  {
+   "key": "og/remix-three-cats-gouache.jpg",
+   "bytes": 93168,
+   "sha256": "77589c016a1e264bc87633644a172f29a0dffce0ebf8cb5af96a89e25598e75e",
+   "content_type": "image/jpeg",
+   "student": "S10",
+   "w": 1200,
+   "h": 630
+  },
+  {
+   "key": "og/remix-three-cats-riso.jpg",
+   "bytes": 102798,
+   "sha256": "72a6e09b927ad5224b3354c66cd4403313a6e8da11c6c3a6ea95725cf48b3ab9",
+   "content_type": "image/jpeg",
+   "student": "S10",
+   "w": 1200,
+   "h": 630
+  },
+  {
+   "key": "og/wechat-share-300.jpg",
+   "bytes": 19564,
+   "sha256": "0f3cbdbfaf45f205f1124a36d7a29ed90de2fcdfac0df743b9178090f567a456",
+   "content_type": "image/jpeg",
+   "student": null,
+   "w": 300,
+   "h": 300
+  },
+  {
+   "key": "studio/class-many-kids-1200.jpg",
+   "bytes": 157209,
+   "sha256": "2b86d691b6e19139b08b22b19f697cad00d468caea5af0d7ee29157bc69d3595",
+   "content_type": "image/jpeg",
+   "student": null,
+   "w": 1200,
+   "h": 802
+  },
+  {
+   "key": "studio/class-many-kids-1200.webp",
+   "bytes": 90092,
+   "sha256": "61a85a9ffb69f0da76a1aabebc5fc83c4cd5e9faf66b1f106b68594ee5da81b7",
+   "content_type": "image/webp",
+   "student": null,
+   "w": 1200,
+   "h": 802
+  },
+  {
+   "key": "studio/class-many-kids-640.jpg",
+   "bytes": 60108,
+   "sha256": "b6e304be1a7cf36352f8075fd8471ab5151b1f47706cc020d87443f05319f5ad",
+   "content_type": "image/jpeg",
+   "student": null,
+   "w": 640,
+   "h": 428
+  },
+  {
+   "key": "studio/class-many-kids-640.webp",
+   "bytes": 39750,
+   "sha256": "c419e1e359851b99f9c15c1369632cdd02da399ed374b5caf71174b495b14842",
+   "content_type": "image/webp",
+   "student": null,
+   "w": 640,
+   "h": 428
+  },
+  {
+   "key": "studio/girl-selfportrait-backview-1080.jpg",
+   "bytes": 168138,
+   "sha256": "8163f71f5a7dbbcd8e0d0c83a2865e538667aa7288bd0eadc77a7c5378b2cf06",
+   "content_type": "image/jpeg",
+   "student": null,
+   "w": 1080,
+   "h": 1616
+  },
+  {
+   "key": "studio/girl-selfportrait-backview-1080.webp",
+   "bytes": 87988,
+   "sha256": "b9db840e0dd3062733aaeeaf04d6fa2b0bfc903d439e2678dd80f15c2f622965",
+   "content_type": "image/webp",
+   "student": null,
+   "w": 1080,
+   "h": 1616
+  },
+  {
+   "key": "studio/girl-selfportrait-backview-640.jpg",
+   "bytes": 84600,
+   "sha256": "324eeead2381a41c108ddeca0150cf61f238823abe18b1c37233687168d78da8",
+   "content_type": "image/jpeg",
+   "student": null,
+   "w": 640,
+   "h": 958
+  },
+  {
+   "key": "studio/girl-selfportrait-backview-640.webp",
+   "bytes": 44630,
+   "sha256": "dd9821f04ab1410e06d6611ecbe5c0b90124da81b87f5d9fd561adaaf61a04d1",
+   "content_type": "image/webp",
+   "student": null,
+   "w": 640,
+   "h": 958
+  },
+  {
+   "key": "studio/girl-vase-profile-640.jpg",
+   "bytes": 80237,
+   "sha256": "0035c46f4b45d1843615cbfda8cddde8b1bdda1db6ed8a9f00cba0e0e918ff1c",
+   "content_type": "image/jpeg",
+   "student": null,
+   "w": 640,
+   "h": 958
+  },
+  {
+   "key": "studio/girl-vase-profile-640.webp",
+   "bytes": 41796,
+   "sha256": "1e422ea5cfd8e1b646f564345ba6b068af6c595b09c5ed16d8121b1f8df95340",
+   "content_type": "image/webp",
+   "student": null,
+   "w": 640,
+   "h": 958
+  },
+  {
+   "key": "studio/girl-vase-profile-810.jpg",
+   "bytes": 107449,
+   "sha256": "b97c560406cbb212c1c1c2e04494a6a190b1fc64691898430f281a9f8a0f96ad",
+   "content_type": "image/jpeg",
+   "student": null,
+   "w": 810,
+   "h": 1212
+  },
+  {
+   "key": "studio/girl-vase-profile-810.webp",
+   "bytes": 57866,
+   "sha256": "ff0fb8e7a6867904196380552b8a1f7ae562576025d128a97093287bd512eed7",
+   "content_type": "image/webp",
+   "student": null,
+   "w": 810,
+   "h": 1212
+  },
+  {
+   "key": "studio/kids-holding-paintings-1200.jpg",
+   "bytes": 147761,
+   "sha256": "4644472be8857b82f6529463121a05155ea3c37e617ef75f098de0a5eef71a11",
+   "content_type": "image/jpeg",
+   "student": null,
+   "w": 1200,
+   "h": 802
+  },
+  {
+   "key": "studio/kids-holding-paintings-1200.webp",
+   "bytes": 89004,
+   "sha256": "97d46795d94c5385f371a578f8c20e052a278876d7c46bad423abb33e8d5c335",
+   "content_type": "image/webp",
+   "student": null,
+   "w": 1200,
+   "h": 802
+  },
+  {
+   "key": "studio/kids-holding-paintings-640.jpg",
+   "bytes": 55552,
+   "sha256": "7a04bfd3bedf283cc98d91a65156094cd8ae9a7d2e5825e144b74ac201dffc89",
+   "content_type": "image/jpeg",
+   "student": null,
+   "w": 640,
+   "h": 428
+  },
+  {
+   "key": "studio/kids-holding-paintings-640.webp",
+   "bytes": 36656,
+   "sha256": "382d3d4af79109d15d6b183a809147ef60f2d07b80e89cdd2c4ba690b115d59f",
+   "content_type": "image/webp",
+   "student": null,
+   "w": 640,
+   "h": 428
+  },
+  {
+   "key": "studio/paintings-table-1200.jpg",
+   "bytes": 160664,
+   "sha256": "91cb3822fba9fc960228d828e55ac9109ce0b09cae24a72fae86056ce8857460",
+   "content_type": "image/jpeg",
+   "student": null,
+   "w": 1200,
+   "h": 802
+  },
+  {
+   "key": "studio/paintings-table-1200.webp",
+   "bytes": 96104,
+   "sha256": "45bba0f1f666623ab90cc2997f22cc6e5336b17f716eaeabc32024106ffe23ef",
+   "content_type": "image/webp",
+   "student": null,
+   "w": 1200,
+   "h": 802
+  },
+  {
+   "key": "studio/paintings-table-640.jpg",
+   "bytes": 60952,
+   "sha256": "fd9679a42949204ac5faf1fb1d7bb9ad38d6b44185236015091a110663b415fc",
+   "content_type": "image/jpeg",
+   "student": null,
+   "w": 640,
+   "h": 428
+  },
+  {
+   "key": "studio/paintings-table-640.webp",
+   "bytes": 40948,
+   "sha256": "2451502c269aafdf80baa6cdc7c0ce0183afb7480566f4c07420e9836e4b2541",
+   "content_type": "image/webp",
+   "student": null,
+   "w": 640,
+   "h": 428
+  },
+  {
+   "key": "studio/two-girls-easels-1200.jpg",
+   "bytes": 128612,
+   "sha256": "0bb15a1baedc0c2b630207efa4614c4e6f125f62251a19597de105d716a1567e",
+   "content_type": "image/jpeg",
+   "student": null,
+   "w": 1200,
+   "h": 802
+  },
+  {
+   "key": "studio/two-girls-easels-1200.webp",
+   "bytes": 65646,
+   "sha256": "1cdd1e94774be50f72b259728a3a4267b72c00abf4e115bfcefb41fc9c7a5958",
+   "content_type": "image/webp",
+   "student": null,
+   "w": 1200,
+   "h": 802
+  },
+  {
+   "key": "studio/two-girls-easels-640.jpg",
+   "bytes": 51905,
+   "sha256": "5c910804ce3bc3c617ddb24323605399ea20243430ce67bf93e598af6986498d",
+   "content_type": "image/jpeg",
+   "student": null,
+   "w": 640,
+   "h": 428
+  },
+  {
+   "key": "studio/two-girls-easels-640.webp",
+   "bytes": 30678,
+   "sha256": "c3a39901cbb01df38d0f6e50521c5324038d953cde3379c66c7f38d03089b051",
+   "content_type": "image/webp",
+   "student": null,
+   "w": 640,
+   "h": 428
+  },
+  {
+   "key": "works/bow-bedroom-400.jpg",
+   "bytes": 63949,
+   "sha256": "2d685431c747546dae25fbb4736817b0b2408a7bbe24d497efd4dd496e3389ab",
+   "content_type": "image/jpeg",
+   "student": "S07",
+   "w": 400,
+   "h": 548
+  },
+  {
+   "key": "works/bow-bedroom-400.webp",
+   "bytes": 43754,
+   "sha256": "5a482cabcb10fcee6f677d083dc5cb542e105a11e5595e64963e94ed366db5d1",
+   "content_type": "image/webp",
+   "student": "S07",
+   "w": 400,
+   "h": 548
+  },
+  {
+   "key": "works/bow-bedroom-640.jpg",
+   "bytes": 154766,
+   "sha256": "0020efec603a22f6e710d303da938114dfacd91ff8a0b0d8e5fb1d7f8ae6da80",
+   "content_type": "image/jpeg",
+   "student": "S07",
+   "w": 640,
+   "h": 877
+  },
+  {
+   "key": "works/bow-bedroom-640.webp",
+   "bytes": 110238,
+   "sha256": "de3e9832b104512a26d156503a5d0491ba40cc4af1ecc824e57536c1b4ea8278",
+   "content_type": "image/webp",
+   "student": "S07",
+   "w": 640,
+   "h": 877
+  },
+  {
+   "key": "works/bow-bedroom-800.jpg",
+   "bytes": 230189,
+   "sha256": "6e40f7cfce406acc3a5d75b53fbf220feb09efd46e07948d1e96229194054af4",
+   "content_type": "image/jpeg",
+   "student": "S07",
+   "w": 800,
+   "h": 1096
+  },
+  {
+   "key": "works/bow-bedroom-800.webp",
+   "bytes": 161544,
+   "sha256": "d64e5b6aff27e451fc2e012fbfe1ef0110afc6d773e2d481880308f08acd6ac3",
+   "content_type": "image/webp",
+   "student": "S07",
+   "w": 800,
+   "h": 1096
+  },
+  {
+   "key": "works/bow-bedroom-956.jpg",
+   "bytes": 313963,
+   "sha256": "1284d1205924d83f0264c1606d2401f8ebc0993d3e3c80bae63ae3a0a119766d",
+   "content_type": "image/jpeg",
+   "student": "S07",
+   "w": 956,
+   "h": 1310
+  },
+  {
+   "key": "works/bow-bedroom-956.webp",
+   "bytes": 218836,
+   "sha256": "98b8f98f49c27bf8fe187b60b92c1a95e47696f06c87c546258616270c502827",
+   "content_type": "image/webp",
+   "student": "S07",
+   "w": 956,
+   "h": 1310
+  },
+  {
+   "key": "works/living-room-400.jpg",
+   "bytes": 56095,
+   "sha256": "2dea9a62ea929513e355f3f04197af0459056d0b25f33622db9b415f53368217",
+   "content_type": "image/jpeg",
+   "student": "S08",
+   "w": 400,
+   "h": 506
+  },
+  {
+   "key": "works/living-room-400.webp",
+   "bytes": 38744,
+   "sha256": "07ec5f98fde8a47dcffdcded2ab66e548ef678a301d9ee156ee7982722aec904",
+   "content_type": "image/webp",
+   "student": "S08",
+   "w": 400,
+   "h": 506
+  },
+  {
+   "key": "works/living-room-640.jpg",
+   "bytes": 128772,
+   "sha256": "12cef53c51cd3e50eca59b254c6e1fc9ebdf4ea811fa259ed1fe40b76167a8ff",
+   "content_type": "image/jpeg",
+   "student": "S08",
+   "w": 640,
+   "h": 810
+  },
+  {
+   "key": "works/living-room-640.webp",
+   "bytes": 84278,
+   "sha256": "2bc1f34e9f0eb530feea29990d9fd9526d4164d51a1f4b36a14b5435d823b526",
+   "content_type": "image/webp",
+   "student": "S08",
+   "w": 640,
+   "h": 810
+  },
+  {
+   "key": "works/living-room-800.jpg",
+   "bytes": 186226,
+   "sha256": "0b86a82db2320fdca8036c156f460ddf6fac3758d5762e973c4a21ffac52b372",
+   "content_type": "image/jpeg",
+   "student": "S08",
+   "w": 800,
+   "h": 1013
+  },
+  {
+   "key": "works/living-room-800.webp",
+   "bytes": 114426,
+   "sha256": "b7645136f4281ad2341a13126d161c93311d7f03f1484e4b531c1fa124909d4f",
+   "content_type": "image/webp",
+   "student": "S08",
+   "w": 800,
+   "h": 1013
+  },
+  {
+   "key": "works/living-room-940.jpg",
+   "bytes": 240350,
+   "sha256": "f93fadc620ae78f5df49b94c558316d3476a71f5742f95d6cc45126553d6454d",
+   "content_type": "image/jpeg",
+   "student": "S08",
+   "w": 940,
+   "h": 1190
+  },
+  {
+   "key": "works/living-room-940.webp",
+   "bytes": 145642,
+   "sha256": "e34b1e44b93e6d7681be500917a204a00fecb20a7dfa04c4064883c353d6159b",
+   "content_type": "image/webp",
+   "student": "S08",
+   "w": 940,
+   "h": 1190
+  },
+  {
+   "key": "works/love-mom-portrait-400.jpg",
+   "bytes": 30314,
+   "sha256": "6691c1aeca229d05c2dd38af310133b40558c79cf02f690ce67e6f148335ff6e",
+   "content_type": "image/jpeg",
+   "student": "S03",
+   "w": 400,
+   "h": 530
+  },
+  {
+   "key": "works/love-mom-portrait-400.webp",
+   "bytes": 14652,
+   "sha256": "7662678e0c163442f8c0f60e57618abfd72a6c34e1e0b1a623c46a96258a2a50",
+   "content_type": "image/webp",
+   "student": "S03",
+   "w": 400,
+   "h": 530
+  },
+  {
+   "key": "works/love-mom-portrait-640.jpg",
+   "bytes": 59180,
+   "sha256": "e0def16af1ad4afec7407e0b1a88d9c672b821fccb5f726b8dbc8d56d4666687",
+   "content_type": "image/jpeg",
+   "student": "S03",
+   "w": 640,
+   "h": 848
+  },
+  {
+   "key": "works/love-mom-portrait-640.webp",
+   "bytes": 25358,
+   "sha256": "7873a46f1a8ddb754a070a2e5489be1c544771c9ede29dc86238594a458b0afd",
+   "content_type": "image/webp",
+   "student": "S03",
+   "w": 640,
+   "h": 848
+  },
+  {
+   "key": "works/love-mom-portrait-756.jpg",
+   "bytes": 81253,
+   "sha256": "c8359ec9cf60195280f3caa7ff807fc7f0b531b3786f89290a5ddc697dc054c7",
+   "content_type": "image/jpeg",
+   "student": "S03",
+   "w": 756,
+   "h": 1002
+  },
+  {
+   "key": "works/love-mom-portrait-756.webp",
+   "bytes": 31316,
+   "sha256": "a738be5c67df5cc223dee25e6197ab1d2041846a255f3b1f56c6e5e26e162ab7",
+   "content_type": "image/webp",
+   "student": "S03",
+   "w": 756,
+   "h": 1002
+  },
+  {
+   "key": "works/mid-autumn-lanterns-400.jpg",
+   "bytes": 40744,
+   "sha256": "fac5a5b08f04f6134b7a5291655f36012857b1db7926226da675bfa03c742079",
+   "content_type": "image/jpeg",
+   "student": "S06",
+   "w": 400,
+   "h": 456
+  },
+  {
+   "key": "works/mid-autumn-lanterns-400.webp",
+   "bytes": 24556,
+   "sha256": "9b41d641bf6a8b71992d52aa265f0b45789c6a03fd83f6341aab5711f245ab57",
+   "content_type": "image/webp",
+   "student": "S06",
+   "w": 400,
+   "h": 456
+  },
+  {
+   "key": "works/mid-autumn-lanterns-640.jpg",
+   "bytes": 89354,
+   "sha256": "45581e8e3da8ddfdfea4d64b3e40eaa1710fa2fff8af302ed693cfab49688002",
+   "content_type": "image/jpeg",
+   "student": "S06",
+   "w": 640,
+   "h": 730
+  },
+  {
+   "key": "works/mid-autumn-lanterns-640.webp",
+   "bytes": 47488,
+   "sha256": "16c9e7b38cb5c664908f7af773e2f824da0af817b4bdeba67e0bad8e083f060a",
+   "content_type": "image/webp",
+   "student": "S06",
+   "w": 640,
+   "h": 730
+  },
+  {
+   "key": "works/mid-autumn-lanterns-800.jpg",
+   "bytes": 125525,
+   "sha256": "9ebbf83b166b1c78ff344b6c1ed44f5e5f5fefe83b3887ff2d36b1cc269f0d44",
+   "content_type": "image/jpeg",
+   "student": "S06",
+   "w": 800,
+   "h": 912
+  },
+  {
+   "key": "works/mid-autumn-lanterns-800.webp",
+   "bytes": 62254,
+   "sha256": "9835b12d6df5146237967f2f8b93ab6a634ae20bbd127e59b79ceb98997132e8",
+   "content_type": "image/webp",
+   "student": "S06",
+   "w": 800,
+   "h": 912
+  },
+  {
+   "key": "works/mid-autumn-lanterns-842.jpg",
+   "bytes": 135181,
+   "sha256": "4477895ed117f3dd83a17ca125435916c59de4de4d99353664a3fd74a0c0ec12",
+   "content_type": "image/jpeg",
+   "student": "S06",
+   "w": 842,
+   "h": 960
+  },
+  {
+   "key": "works/mid-autumn-lanterns-842.webp",
+   "bytes": 67810,
+   "sha256": "16280aee1491652856c3d9a83811af8adb458284f582021c69dcbe9b70064883",
+   "content_type": "image/webp",
+   "student": "S06",
+   "w": 842,
+   "h": 960
+  },
+  {
+   "key": "works/mothers-day-portrait-400.jpg",
+   "bytes": 35648,
+   "sha256": "01520d56ed0a99b677c0ba37c6763d38a16cbb256b6dd382f3d673bdc8499694",
+   "content_type": "image/jpeg",
+   "student": "S04",
+   "w": 400,
+   "h": 516
+  },
+  {
+   "key": "works/mothers-day-portrait-400.webp",
+   "bytes": 19114,
+   "sha256": "30eccbb998b92dacd2bdc914062c2b629a5de97b901656f78ec016231ab5b731",
+   "content_type": "image/webp",
+   "student": "S04",
+   "w": 400,
+   "h": 516
+  },
+  {
+   "key": "works/mothers-day-portrait-640.jpg",
+   "bytes": 71597,
+   "sha256": "3d142ec325ee78505e35e36cc9803c6a407e19496439e6ab940af0bfbc9b8299",
+   "content_type": "image/jpeg",
+   "student": "S04",
+   "w": 640,
+   "h": 826
+  },
+  {
+   "key": "works/mothers-day-portrait-640.webp",
+   "bytes": 33662,
+   "sha256": "de7b504d9962ecfc7c5b6c144a9a0d28d3638d48487d6a38c7afad57101b26fb",
+   "content_type": "image/webp",
+   "student": "S04",
+   "w": 640,
+   "h": 826
+  },
+  {
+   "key": "works/mothers-day-portrait-800.jpg",
+   "bytes": 98848,
+   "sha256": "31855e3fcea8c421a2b1584e2864a5f6b3c87eb6f88e9753324ac56a6fb7486c",
+   "content_type": "image/jpeg",
+   "student": "S04",
+   "w": 800,
+   "h": 1032
+  },
+  {
+   "key": "works/mothers-day-portrait-800.webp",
+   "bytes": 45010,
+   "sha256": "def74ab666c40661fdcd12cad30ac51e7be75c512c33cdda441cdc7b6c626acb",
+   "content_type": "image/webp",
+   "student": "S04",
+   "w": 800,
+   "h": 1032
+  },
+  {
+   "key": "works/mothers-day-portrait-828.jpg",
+   "bytes": 111228,
+   "sha256": "1d2cf4c4a3d6b97bd374c84d857d909267d1f2d22b35b8df4a24cb0be7d5cd70",
+   "content_type": "image/jpeg",
+   "student": "S04",
+   "w": 828,
+   "h": 1068
+  },
+  {
+   "key": "works/mothers-day-portrait-828.webp",
+   "bytes": 47692,
+   "sha256": "ac8bca4d5bb6be8f0b5ef88d092576b61c1bb6af3f0752a47c1848809b511ba1",
+   "content_type": "image/webp",
+   "student": "S04",
+   "w": 828,
+   "h": 1068
+  },
+  {
+   "key": "works/night-cafe-study-1156.jpg",
+   "bytes": 211918,
+   "sha256": "37fdc5893460db9f430e73fe86af6dc8b6cb6b741fbf2caf2e05abf34d7f6bf9",
+   "content_type": "image/jpeg",
+   "student": "S09",
+   "w": 1156,
+   "h": 802
+  },
+  {
+   "key": "works/night-cafe-study-1156.webp",
+   "bytes": 149096,
+   "sha256": "3a5d521992f685da2f6d519fcf62d67255d12a8c66a1695eeb6420e662f4ad84",
+   "content_type": "image/webp",
+   "student": "S09",
+   "w": 1156,
+   "h": 802
+  },
+  {
+   "key": "works/night-cafe-study-400.jpg",
+   "bytes": 24647,
+   "sha256": "5d8479ee90984f31c7d6c8d19df7f046072d30b5e087cc30449b4682366b4be6",
+   "content_type": "image/jpeg",
+   "student": "S09",
+   "w": 400,
+   "h": 278
+  },
+  {
+   "key": "works/night-cafe-study-400.webp",
+   "bytes": 15068,
+   "sha256": "e1d93bd221db225e23b279f731bdc8732ade88a9dac6b28ec59201fea58bfd90",
+   "content_type": "image/webp",
+   "student": "S09",
+   "w": 400,
+   "h": 278
+  },
+  {
+   "key": "works/night-cafe-study-640.jpg",
+   "bytes": 64022,
+   "sha256": "d862144f5ce7d187af53413359271cae6e6b5f4b56dcef2c7c31089342123c89",
+   "content_type": "image/jpeg",
+   "student": "S09",
+   "w": 640,
+   "h": 444
+  },
+  {
+   "key": "works/night-cafe-study-640.webp",
+   "bytes": 44302,
+   "sha256": "a83a4aa312e3ac2f8ef9f83ec1aae87490d2933682afdd96aeb820bc1f6ddd5c",
+   "content_type": "image/webp",
+   "student": "S09",
+   "w": 640,
+   "h": 444
+  },
+  {
+   "key": "works/night-cafe-study-800.jpg",
+   "bytes": 101734,
+   "sha256": "08970551cba45a56d5d9c62ce7668a5886d994aef4f7b29836d10ff6e762c6a6",
+   "content_type": "image/jpeg",
+   "student": "S09",
+   "w": 800,
+   "h": 555
+  },
+  {
+   "key": "works/night-cafe-study-800.webp",
+   "bytes": 72278,
+   "sha256": "a7f249a2a871391a15c14f5af1026870f89c43a9e5f1e4fe5068565b0dffbe8e",
+   "content_type": "image/webp",
+   "student": "S09",
+   "w": 800,
+   "h": 555
+  },
+  {
+   "key": "works/portrait-with-glasses-400.jpg",
+   "bytes": 38368,
+   "sha256": "c84eaa40b82acf2d5b1ed03b1fca99c53ce081f26b500e884adf8e2de5c9108f",
+   "content_type": "image/jpeg",
+   "student": "S02",
+   "w": 400,
+   "h": 530
+  },
+  {
+   "key": "works/portrait-with-glasses-400.webp",
+   "bytes": 20778,
+   "sha256": "33cdfcb88d2561fc50923799dd6272a51ae780fef09a91e4461f3272de9451a4",
+   "content_type": "image/webp",
+   "student": "S02",
+   "w": 400,
+   "h": 530
+  },
+  {
+   "key": "works/portrait-with-glasses-640.jpg",
+   "bytes": 77228,
+   "sha256": "ba526f0bf4a02520a3bc1569c052d7888e03002873b125b9cb53b1695fa30c0b",
+   "content_type": "image/jpeg",
+   "student": "S02",
+   "w": 640,
+   "h": 847
+  },
+  {
+   "key": "works/portrait-with-glasses-640.webp",
+   "bytes": 36986,
+   "sha256": "c34f2c770a753a10b85804a2e513d987308c7dee249eb274348ff961503f5d8d",
+   "content_type": "image/webp",
+   "student": "S02",
+   "w": 640,
+   "h": 847
+  },
+  {
+   "key": "works/portrait-with-glasses-765.jpg",
+   "bytes": 107645,
+   "sha256": "b43a9b161c5dc48a16b627eec4afd55747e41ca53eee7d43c3acd29f21ce42ae",
+   "content_type": "image/jpeg",
+   "student": "S02",
+   "w": 765,
+   "h": 1013
+  },
+  {
+   "key": "works/portrait-with-glasses-765.webp",
+   "bytes": 46990,
+   "sha256": "b9b064a3e478731102dcb18b9c98b5a11b002e023d3c0c519bb12c4ce7dc9028",
+   "content_type": "image/webp",
+   "student": "S02",
+   "w": 765,
+   "h": 1013
+  },
+  {
+   "key": "works/purple-cat-on-turquoise-400.jpg",
+   "bytes": 44631,
+   "sha256": "2d03a438f30bd5fa0bd898388cb87ba3a3e12b651701e9927b30710a89fa84e1",
+   "content_type": "image/jpeg",
+   "student": "S01",
+   "w": 400,
+   "h": 537
+  },
+  {
+   "key": "works/purple-cat-on-turquoise-400.webp",
+   "bytes": 25006,
+   "sha256": "e26eb36ac95840aa97c44293246b13d9e667d96e67b51c74da5c8228611fcb07",
+   "content_type": "image/webp",
+   "student": "S01",
+   "w": 400,
+   "h": 537
+  },
+  {
+   "key": "works/purple-cat-on-turquoise-640.jpg",
+   "bytes": 99176,
+   "sha256": "3d5518eb6c7b7a7bfc366eb1e27ce66a7adc0e09de36ec22bd55361d026bf62c",
+   "content_type": "image/jpeg",
+   "student": "S01",
+   "w": 640,
+   "h": 860
+  },
+  {
+   "key": "works/purple-cat-on-turquoise-640.webp",
+   "bytes": 53806,
+   "sha256": "e030deba461e7add0495e6b50d02ce0d849d2c1b3589ed6f23501e8e4db48f37",
+   "content_type": "image/webp",
+   "student": "S01",
+   "w": 640,
+   "h": 860
+  },
+  {
+   "key": "works/purple-cat-on-turquoise-748.jpg",
+   "bytes": 136891,
+   "sha256": "85d543c27c2ff2df16a94908ab5b2448b9cc3cf3ba9aef0cbbebe1d0b3ffbf4e",
+   "content_type": "image/jpeg",
+   "student": "S01",
+   "w": 748,
+   "h": 1005
+  },
+  {
+   "key": "works/purple-cat-on-turquoise-748.webp",
+   "bytes": 71304,
+   "sha256": "767d804ac613829baa345a1b7bbe562b94d93b2a983eb5eb7341258cdcedad6d",
+   "content_type": "image/webp",
+   "student": "S01",
+   "w": 748,
+   "h": 1005
+  },
+  {
+   "key": "works/red-sofa-400.jpg",
+   "bytes": 61260,
+   "sha256": "b5239b69714c7ab5cbc3cc123b10e6de2077d9335eb56a37a676b37b840a4293",
+   "content_type": "image/jpeg",
+   "student": "S05",
+   "w": 400,
+   "h": 538
+  },
+  {
+   "key": "works/red-sofa-400.webp",
+   "bytes": 40982,
+   "sha256": "7896d5315e2a7fb58b456e85c12cd83fb0fe9c3a425064555a02feddb4698e4f",
+   "content_type": "image/webp",
+   "student": "S05",
+   "w": 400,
+   "h": 538
+  },
+  {
+   "key": "works/red-sofa-640.jpg",
+   "bytes": 134165,
+   "sha256": "cf48a717bf7a43c36efd7ab999339b2c9cb021e9488f2e27c2930ac420d9a222",
+   "content_type": "image/jpeg",
+   "student": "S05",
+   "w": 640,
+   "h": 860
+  },
+  {
+   "key": "works/red-sofa-640.webp",
+   "bytes": 84910,
+   "sha256": "0134e659c0abf16f075c63ebb468de963ede01150a2fc3bc2b0a67d374c9f80d",
+   "content_type": "image/webp",
+   "student": "S05",
+   "w": 640,
+   "h": 860
+  },
+  {
+   "key": "works/red-sofa-800.jpg",
+   "bytes": 193351,
+   "sha256": "29f9a081cdb1a57ba718e02c5c9d06217c77b617590def6602d47564a8e935e7",
+   "content_type": "image/jpeg",
+   "student": "S05",
+   "w": 800,
+   "h": 1075
+  },
+  {
+   "key": "works/red-sofa-800.webp",
+   "bytes": 116892,
+   "sha256": "1cb2238e7f3f5928227ba0d790398116aa649b0df0770e13dc0e9e07c37bf2ec",
+   "content_type": "image/webp",
+   "student": "S05",
+   "w": 800,
+   "h": 1075
+  },
+  {
+   "key": "works/red-sofa-936.jpg",
+   "bytes": 249747,
+   "sha256": "61a31a9d1779c250f6b4935f0d99092790b8d706799bda8a4818ddd56aa9e4cc",
+   "content_type": "image/jpeg",
+   "student": "S05",
+   "w": 936,
+   "h": 1258
+  },
+  {
+   "key": "works/red-sofa-936.webp",
+   "bytes": 151190,
+   "sha256": "7b056c5a7669a94e5669892d399b1e47d19e49941d71c1e34c3f35b54ffadd37",
+   "content_type": "image/webp",
+   "student": "S05",
+   "w": 936,
+   "h": 1258
+  }
+ ],
+ "originals": [
+  {
+   "key": "sources/bow-bedroom.jpg",
+   "bytes": 324846,
+   "sha256": "fcfa6b1692589d2bf2ce4118210d8a56bcbb4a98e2c04ffa8c6829f9a26cb944",
+   "content_type": "image/jpeg",
+   "student": "S07",
+   "w": 956,
+   "h": 1310,
+   "slug": "bow-bedroom"
+  },
+  {
+   "key": "sources/calico-cat-on-coral.jpg",
+   "bytes": 93146,
+   "sha256": "ff0c78aea4bb936818eb3308798beb2db5c38d8d2cdd08d3d7b443edabc63144",
+   "content_type": "image/jpeg",
+   "student": "S11",
+   "w": 597,
+   "h": 807,
+   "slug": "calico-cat-on-coral"
+  },
+  {
+   "key": "sources/living-room.jpg",
+   "bytes": 246598,
+   "sha256": "bd4c3d4784a0e1132715245536a086fccfb5de1ea0c80150678596a04a6bdced",
+   "content_type": "image/jpeg",
+   "student": "S08",
+   "w": 940,
+   "h": 1190,
+   "slug": "living-room"
+  },
+  {
+   "key": "sources/love-mom-portrait.jpg",
+   "bytes": 116762,
+   "sha256": "d374ed5217779b3b265c5afc9bd0f5a5ea939b0de22395f6b70befb7957d923b",
+   "content_type": "image/jpeg",
+   "student": "S03",
+   "w": 756,
+   "h": 1002,
+   "slug": "love-mom-portrait"
+  },
+  {
+   "key": "sources/mid-autumn-lanterns.jpg",
+   "bytes": 138130,
+   "sha256": "7e71f029e4999d62d10ab6e5e68e67765c12ac050ae1cd1161c65ba09f2172e6",
+   "content_type": "image/jpeg",
+   "student": "S06",
+   "w": 842,
+   "h": 960,
+   "slug": "mid-autumn-lanterns"
+  },
+  {
+   "key": "sources/mothers-day-portrait.jpg",
+   "bytes": 161065,
+   "sha256": "5781952af5f86fad0adaa408e4d7614745f4207e35cabebd6e499cd608b19a38",
+   "content_type": "image/jpeg",
+   "student": "S04",
+   "w": 828,
+   "h": 1068,
+   "slug": "mothers-day-portrait"
+  },
+  {
+   "key": "sources/night-cafe-study.jpg",
+   "bytes": 217614,
+   "sha256": "c724889da6b608e8047a3f1ad57a07967746a20b3b516605582a7d75c91938c7",
+   "content_type": "image/jpeg",
+   "student": "S09",
+   "w": 1156,
+   "h": 802,
+   "slug": "night-cafe-study"
+  },
+  {
+   "key": "sources/portrait-with-glasses.jpg",
+   "bytes": 153061,
+   "sha256": "853c5f1201cffe9de0da52ba6f61438940cb6b65a9de08a71f40a39579456ab0",
+   "content_type": "image/jpeg",
+   "student": "S02",
+   "w": 765,
+   "h": 1013,
+   "slug": "portrait-with-glasses"
+  },
+  {
+   "key": "sources/purple-cat-on-turquoise.jpg",
+   "bytes": 202386,
+   "sha256": "6641c2d516b881ea860bf40db417b09011431d8436f632e9ffcfd4fc12b48c8f",
+   "content_type": "image/jpeg",
+   "student": "S01",
+   "w": 748,
+   "h": 1005,
+   "slug": "purple-cat-on-turquoise"
+  },
+  {
+   "key": "sources/red-sofa.jpg",
+   "bytes": 358541,
+   "sha256": "b0575da5e31eb2e6497c83c0d5818b0c648a90caa50240d1a53f0938a5cf2de1",
+   "content_type": "image/jpeg",
+   "student": "S05",
+   "w": 936,
+   "h": 1258,
+   "slug": "red-sofa"
+  },
+  {
+   "key": "sources/three-cats-on-pink.jpg",
+   "bytes": 138230,
+   "sha256": "4fc53ca8748caf44973139a0633ac076847bcfe79d7b65b27368e9a1afd11a11",
+   "content_type": "image/jpeg",
+   "student": "S10",
+   "w": 875,
+   "h": 658,
+   "slug": "three-cats-on-pink"
+  }
+ ]
 }

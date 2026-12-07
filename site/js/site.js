@@ -140,7 +140,7 @@
   function startInlineGame() {
     if (gameStarted || !window.LumiGame || !gameRoot) return;
     gameStarted = true;
-    window.LumiGame.init(gameRoot, { assetBase: gameRoot.getAttribute("data-asset-base") || "game/" });
+    window.LumiGame.init(gameRoot, { assetBase: gameRoot.getAttribute("data-asset-base") || "media/game/" });
   }
   if (gameRoot && "IntersectionObserver" in window) {
     var gObs = new IntersectionObserver(function (entries) {

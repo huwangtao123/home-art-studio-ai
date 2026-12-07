@@ -5,13 +5,20 @@ Only works whose student has consent_status "granted" are built. A works.json
 row with no catalog row fails the build. Pages, OG cards, tiles and responsive
 images for anyone else are skipped and pruned.
 
-Writes (all under site/):
-  assets/works/<slug>-<w>.{webp,jpg}   responsive images, EXIF stripped
-  og/<slug>.jpg, og/home.jpg           1200x630 share cards
-  work/<slug>/index.html               one page per artwork, with OG/Twitter meta
-  assets/ai/orig-<slug>-<w>.{webp,jpg} source paintings for the AI lab (content/ai-lab.json)
-  remix/<name>/index.html, og/remix-<name>.jpg   one share page + card per AI remix
-  index.html                           fills the <!-- gen:... --> blocks
+Writes into media-stage/ (a local mirror of the R2 variants bucket, served at /media/<key>;
+photos are not part of the site bundle or git):
+  works/<slug>-<w>.{webp,jpg}   responsive images, EXIF stripped
+  og/<slug>.jpg, og/home.jpg, og/wechat-share-300.jpg   share cards
+  ai/orig-<slug>-<w>.{webp,jpg} source paintings for the AI lab (content/ai-lab.json)
+  og/remix-<name>.jpg           one share card per AI remix
+and, under site/:
+  work/<slug>/index.html        one page per artwork, with OG/Twitter meta
+  remix/<name>/index.html       one share page per AI remix
+  index.html                    fills the <!-- gen:... --> blocks
+
+ai/ stills, studio/ and game/ are inputs kept in media-stage/ (restore with
+scripts/upload_r2_media.py --pull). --pages-only needs no photos: sizes come from
+content/media-manifest.json.
 
 SITE_URL and NOINDEX come from site.config.json, or from site.config.prod.json
 when --prod is passed (no hand-editing required).
@@ -30,6 +37,10 @@ def _argv_root():
 
 ROOT = _argv_root()
 SITE = ROOT / "site"
+# Photos and video are never part of the site bundle or git. They are built (or, for AI
+# stills, studio photos and the game, kept) in media-stage/ with the same layout as the
+# R2 variants bucket (works/, ai/, studio/, og/, game/) and served at /media/<key>.
+MEDIA = ROOT / "media-stage"
 PAGES_ONLY = "--pages-only" in sys.argv
 PROD = "--prod" in sys.argv
 _CFG_NAME = "site.config.prod.json" if PROD else "site.config.json"
@@ -45,6 +56,29 @@ if PROD:
 DATA = json.loads((ROOT / "content" / "works.json").read_text())
 LAB = json.loads((ROOT / "content" / "ai-lab.json").read_text(encoding="utf-8"))
 CATALOG = json.loads((ROOT / "content" / "catalog.json").read_text(encoding="utf-8"))
+_MF = ROOT / "content" / "media-manifest.json"
+MANIFEST = json.loads(_MF.read_text(encoding="utf-8")) if _MF.exists() else {"objects": []}
+MANIFEST_BY_KEY = {o["key"]: o for o in MANIFEST.get("objects", [])}
+
+def media_size(key):
+    """(w, h) of a media-stage image; falls back to the committed manifest so
+    --pages-only works on a checkout that has no photos (CI)."""
+    f = MEDIA / key
+    if f.exists():
+        with Image.open(f) as im:
+            return im.size
+    o = MANIFEST_BY_KEY.get(key)
+    if o and o.get("w") and o.get("h"):
+        return (o["w"], o["h"])
+    raise SystemExit(f"no media-stage/{key} and no size for it in content/media-manifest.json "
+                     f"(restore it with scripts/upload_r2_media.py --pull, or regenerate with --manifest)")
+
+def media_widths(slug):
+    """Sorted widths of media/studio/<slug>-<w>.webp, from disk or the manifest."""
+    pat = re.compile(r"^studio/%s-(\d+)\.webp$" % re.escape(slug))
+    keys = [str(f.relative_to(MEDIA)) for f in (MEDIA / "studio").glob(f"{slug}-*.webp")] if (MEDIA / "studio").exists() else []
+    keys = keys or list(MANIFEST_BY_KEY)
+    return sorted(int(m.group(1)) for m in (pat.match(k) for k in keys) if m)
 WORK_BY_SLUG = {w["slug"]: w for w in CATALOG["works"]}
 STUDENTS_BY_CODE = {s["code"]: s for s in CATALOG["students"]}
 
@@ -145,7 +179,7 @@ def responsive(w):
     src = src.convert("RGB")
     W, H = src.size
     w["w"], w["h"] = W, H
-    outdir = SITE / "assets" / "works"; outdir.mkdir(parents=True, exist_ok=True)
+    outdir = MEDIA / "works"; outdir.mkdir(parents=True, exist_ok=True)
     sizes = sorted({min(W, x) for x in WIDTHS})
     w["sizes"] = []
     for tw in sizes:
@@ -156,7 +190,7 @@ def responsive(w):
             im.save(f"{base}.webp", "WEBP", quality=72, method=6)
             im.save(f"{base}.jpg", "JPEG", quality=80, optimize=True, progressive=True)
         w["sizes"].append((tw, th))
-    w["big"] = f"assets/works/{w['slug']}-{sizes[-1]}.jpg"
+    w["big"] = f"media/works/{w['slug']}-{sizes[-1]}.jpg"
     return src
 
 def framed(art, max_w, max_h, mat=0.06):
@@ -205,7 +239,7 @@ def og_work(w, art):
     d.text((tx + 12, 433), pill, font=pf, fill=(255, 255, 255))
     d.text((tx, 478), "Kids' art classes · ages 4-6 · 7-10 · 11+", font=sans(22), fill=MUTE)
     d.text((tx, 512), "Bothell, WA 儿童艺术课 · 小班教学", font=sans(22), fill=MUTE)
-    out = SITE / "og"; out.mkdir(exist_ok=True)
+    out = MEDIA / "og"; out.mkdir(parents=True, exist_ok=True)
     c.convert("RGB").save(out / f"{w['slug']}.jpg", "JPEG", quality=86, optimize=True)
 
 def og_home(arts):
@@ -223,7 +257,7 @@ def og_home(arts):
     d.text((64, 384), "Bothell 儿童艺术课 · 小班教学", font=sans(28), fill=INK)
     d.text((64, 470), "Ages 4-6 · 7-10 · 11+   See the student portfolio", font=sans(22), fill=MUTE)
     d.text((64, 504), "4-6 岁 · 7-10 岁 · 11 岁以上   学生作品集", font=sans(22), fill=MUTE)
-    save_jpeg_if_changed(SITE / "og" / "home.jpg", c.convert("RGB"), quality=86, optimize=True)
+    save_jpeg_if_changed(MEDIA / "og" / "home.jpg", c.convert("RGB"), quality=86, optimize=True)
 
 def og_wechat_thumb(art):
     # 300x300 still, used as a share thumbnail in WeChat's in-app browser.
@@ -235,15 +269,15 @@ def og_wechat_thumb(art):
     canvas.paste(piece, (x, y))
     d = ImageDraw.Draw(canvas)
     d.text((24, 262), "It is a studio · Bothell", font=sans(16, True), fill=INK)
-    save_jpeg_if_changed(SITE / "og" / "wechat-share-300.jpg", canvas, quality=86, optimize=True)
+    save_jpeg_if_changed(MEDIA / "og" / "wechat-share-300.jpg", canvas, quality=86, optimize=True)
 
 def picture(w, prefix, sizes_attr, eager=False, cls=""):
-    webp = ", ".join(f"{prefix}assets/works/{w['slug']}-{tw}.webp {tw}w" for tw, _ in w["sizes"])
-    jpg = ", ".join(f"{prefix}assets/works/{w['slug']}-{tw}.jpg {tw}w" for tw, _ in w["sizes"])
+    webp = ", ".join(f"{prefix}media/works/{w['slug']}-{tw}.webp {tw}w" for tw, _ in w["sizes"])
+    jpg = ", ".join(f"{prefix}media/works/{w['slug']}-{tw}.jpg {tw}w" for tw, _ in w["sizes"])
     tw, th = w["sizes"][0]
     load = 'fetchpriority="high" decoding="async"' if eager else 'loading="lazy" decoding="async"'
     return (f'<picture><source type="image/webp" srcset="{webp}" sizes="{sizes_attr}">'
-            f'<img class="{cls}" src="{prefix}assets/works/{w["slug"]}-{tw}.jpg" srcset="{jpg}" sizes="{sizes_attr}" '
+            f'<img class="{cls}" src="{prefix}media/works/{w["slug"]}-{tw}.jpg" srcset="{jpg}" sizes="{sizes_attr}" '
             f'width="{w["w"]}" height="{w["h"]}" {load} alt="{e(w["alt_en"])}" data-alt-en="{e(w["alt_en"])}" data-alt-zh="{e(w["alt_zh"])}"></picture>')
 
 def t2(en, zh, tag="span", cls=""):
@@ -253,7 +287,7 @@ def t2(en, zh, tag="span", cls=""):
 def wechat_thumb(prefix=""):
     # WeChat's in-app browser often uses the first reasonably large image in the body
     # as the share thumbnail; keep this 300x300 near the top and not display:none.
-    return (f'<img class="wechat-thumb" src="{prefix}og/wechat-share-300.jpg" width="300" height="300" '
+    return (f'<img class="wechat-thumb" src="{prefix}media/og/wechat-share-300.jpg" width="300" height="300" '
             f'alt="{e(STUDIO_EN)} · Bothell">')
 
 def share_buttons(w, prefix):
@@ -307,7 +341,7 @@ def work_page(w, i):
     url = f"{SITE_URL}/work/{w['slug']}/"
     title = f"{w['title_en']} / {w['title_zh']} · Student work · {STUDIO_EN}"
     desc = f"{w['caption_en']} Student work from {STUDIO_EN}, a kids' art studio in Bothell, WA. Shared with parent consent."
-    meta = og_meta(title, desc, url, f"{SITE_URL}/og/{w['slug']}.jpg", f"{w['title_en']}, a framed student painting. {STUDIO_EN} · Bothell", kind="article")
+    meta = og_meta(title, desc, url, f"{SITE_URL}/media/og/{w['slug']}.jpg", f"{w['title_en']}, a framed student painting. {STUDIO_EN} · Bothell", kind="article")
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -417,12 +451,12 @@ def studio_photos_block():
     out = []
     for it in items:
         s = it["slug"]
-        ws = sorted(int(f.stem.rsplit("-", 1)[1]) for f in (SITE / "assets" / "studio").glob(f"{s}-*.webp"))
-        W, H = Image.open(SITE / "assets" / "studio" / f"{s}-{ws[-1]}.jpg").size
-        webp = ", ".join(f"assets/studio/{s}-{w}.webp {w}w" for w in ws)
-        jpg = ", ".join(f"assets/studio/{s}-{w}.jpg {w}w" for w in ws)
+        ws = media_widths(s)
+        W, H = media_size(f"studio/{s}-{ws[-1]}.jpg")
+        webp = ", ".join(f"media/studio/{s}-{w}.webp {w}w" for w in ws)
+        jpg = ", ".join(f"media/studio/{s}-{w}.jpg {w}w" for w in ws)
         sizes = "(min-width: 900px) 30vw, 46vw"
-        out.append(f'''<figure class="sp"><picture><source type="image/webp" srcset="{webp}" sizes="{sizes}"><img src="assets/studio/{s}-{ws[0]}.jpg" srcset="{jpg}" sizes="{sizes}" width="{W}" height="{H}" loading="lazy" decoding="async" alt="{e(it["alt_en"])}" data-alt-en="{e(it["alt_en"])}" data-alt-zh="{e(it["alt_zh"])}"></picture></figure>''')
+        out.append(f'''<figure class="sp"><picture><source type="image/webp" srcset="{webp}" sizes="{sizes}"><img src="media/studio/{s}-{ws[0]}.jpg" srcset="{jpg}" sizes="{sizes}" width="{W}" height="{H}" loading="lazy" decoding="async" alt="{e(it["alt_en"])}" data-alt-en="{e(it["alt_en"])}" data-alt-zh="{e(it["alt_zh"])}"></picture></figure>''')
     return '<div class="studio-photos">\n' + "\n".join(out) + '\n</div>\n<p class="sp-credit">' + t2("Real photos from our classes, not AI. Children's faces are softly blurred where shown.", "课堂真实照片，非 AI 生成。朝向镜头的孩子面部已做轻度柔化。") + "</p>"
 
 
@@ -433,7 +467,7 @@ AI_BLUE = (21, 87, 212)
 def lab_orig(w):
     src = Image.open(ROOT / w["orig"]); src.load(); src = src.convert("RGB")
     w["w"], w["h"] = src.size
-    out = SITE / "assets" / "ai"; out.mkdir(parents=True, exist_ok=True)
+    out = MEDIA / "ai"; out.mkdir(parents=True, exist_ok=True)
     for tw in (640, 1024):
         tw2 = min(tw, src.width); th = round(src.height * tw2 / src.width)
         base = out / f"orig-{w['slug']}-{tw}"
@@ -444,12 +478,12 @@ def lab_orig(w):
     return src
 
 def remix_size(r):
-    return Image.open(SITE / "assets" / "ai" / f"{r['name']}.jpg").size
+    return media_size(f"ai/{r['name']}.jpg")
 
 def og_remix(w, r, orig):
     c = Image.new("RGBA", (1200, 630), PAPER + (255,)); d = ImageDraw.Draw(c)
     d.rectangle([640, 0, 1200, 630], fill=(232, 223, 207, 255))
-    ai = Image.open(SITE / "assets" / "ai" / f"{r['name']}.jpg").convert("RGB")
+    ai = Image.open(MEDIA / "ai" / f"{r['name']}.jpg").convert("RGB")
     a = ai.copy(); a.thumbnail((500, 520), Image.LANCZOS)
     drop(c, a, (1200 - a.width - 32, max(40, (630 - a.height) // 2)))
     wordmark(d, 48, 40)
@@ -473,16 +507,17 @@ def og_remix(w, r, orig):
     d.text((48 + fr.width + 16, 468), "Original student painting", font=sans(18), fill=MUTE)
     d.text((48 + fr.width + 16, 496), "学生原作", font=sans(18), fill=MUTE)
     d.text((48 + fr.width + 16, 540), "Kids' art classes · Bothell, WA", font=sans(16), fill=MUTE)
-    c.convert("RGB").save(SITE / "og" / f"remix-{r['name']}.jpg", "JPEG", quality=86, optimize=True)
+    (MEDIA / "og").mkdir(parents=True, exist_ok=True)
+    c.convert("RGB").save(MEDIA / "og" / f"remix-{r['name']}.jpg", "JPEG", quality=86, optimize=True)
 
 def remix_share(w, r, prefix):
     path = f"/remix/{r['name']}/"
     return (f'<div class="share" data-share-path="{path}" data-share-title="{e(r["en"])} · AI remix of a student painting · {STUDIO_EN}" '
             f'data-share-title-zh="{e(r["zh"])} · 学生作品的 AI 再创作 · {STUDIO_ZH}" data-share-text="AI remix of a student painting from {STUDIO_EN}, Bothell" '
-            f'data-share-text-zh="{STUDIO_ZH}（Bothell）学生作品的 AI 再创作" data-share-img="{prefix}assets/ai/{r["name"]}.jpg" data-share-file="{r["name"]}-ai-remix.jpg">'
+            f'data-share-text-zh="{STUDIO_ZH}（Bothell）学生作品的 AI 再创作" data-share-img="{prefix}media/ai/{r["name"]}.jpg" data-share-file="{r["name"]}-ai-remix.jpg">'
             f'<button type="button" class="share-btn" data-share>{t2("Share this remix", "分享这张")}</button>'
             f'<button type="button" class="share-btn ghost" data-copy>{t2("Copy link", "复制链接")}</button>'
-            f'<a class="share-btn ghost share-save" data-save href="{prefix}assets/ai/{r["name"]}.jpg" download="{r["name"]}-ai-remix.jpg">{t2("Save image", "保存图片")}</a>'
+            f'<a class="share-btn ghost share-save" data-save href="{prefix}media/ai/{r["name"]}.jpg" download="{r["name"]}-ai-remix.jpg">{t2("Save image", "保存图片")}</a>'
             f'<span class="wechat-save-hint">{t2("In WeChat, long-press the image to save it.", "在微信里长按图片即可保存。")}</span>'
             f'<span class="share-toast" role="status" aria-live="polite"></span></div>')
 
@@ -520,7 +555,7 @@ def remix_page(w, r, all_remixes):
     url = f"{SITE_URL}/remix/{r['name']}/"
     title = f"{r['en']} · AI remix of a student painting · {STUDIO_EN}"
     desc = f"{r['en']}: an AI remix of the student painting \u201c{w['title_en']}\u201d, made with AI and clearly labeled. Not the child's own work. {STUDIO_EN}, kids' art classes in Bothell, WA."
-    meta = og_meta(title, desc, url, f"{SITE_URL}/og/remix-{r['name']}.jpg", f"{r['en']} AI remix next to the original student painting. AI remix of a student painting.", kind="article")
+    meta = og_meta(title, desc, url, f"{SITE_URL}/media/og/remix-{r['name']}.jpg", f"{r['en']} AI remix next to the original student painting. AI remix of a student painting.", kind="article")
     W, H = remix_size(r)
     others = " ".join(f'<a class="chip-link{" is-on" if o["name"] == r["name"] else ""}" href="../{o["name"]}/">{t2(o["en"], o["zh"])}</a>' for o in all_remixes)
     cap_en = "An AI remix of the student painting \u201c" + w["title_en"] + "\u201d. Made with AI from the painting, not by the child, and never presented as the child's own work."
@@ -550,7 +585,7 @@ def remix_page(w, r, all_remixes):
   </header>
   <main class="work">
     <figure class="work-figure">
-      <div class="frame frame-ai"><img src="{p}assets/ai/{r['name']}-640.jpg" srcset="{p}assets/ai/{r['name']}-640.jpg 640w, {p}assets/ai/{r['name']}.jpg {W}w" sizes="(min-width: 900px) 56vw, 92vw" width="{W}" height="{H}" fetchpriority="high" decoding="async" alt="{e(r['alt_en'])}" data-alt-en="{e(r['alt_en'])}" data-alt-zh="{e(r['alt_zh'])}"></div>
+      <div class="frame frame-ai"><img src="{p}media/ai/{r['name']}-640.jpg" srcset="{p}media/ai/{r['name']}-640.jpg 640w, {p}media/ai/{r['name']}.jpg {W}w" sizes="(min-width: 900px) 56vw, 92vw" width="{W}" height="{H}" fetchpriority="high" decoding="async" alt="{e(r['alt_en'])}" data-alt-en="{e(r['alt_en'])}" data-alt-zh="{e(r['alt_zh'])}"></div>
       <figcaption class="ai-label-line"><span class="tag tag-ai">AI</span> {AI_LABEL}</figcaption>
     </figure>
     <div class="work-copy">
@@ -558,7 +593,7 @@ def remix_page(w, r, all_remixes):
       <h1>{t2(r["en"], r["zh"])}</h1>
       <p class="work-cap">{t2(cap_en, cap_zh)}</p>
       <figure class="remix-orig">
-        <img src="{p}assets/ai/orig-{w['slug']}-640.jpg" width="{w['w']}" height="{w['h']}" loading="lazy" decoding="async" alt="{e(w['alt_en'])}" data-alt-en="{e(w['alt_en'])}" data-alt-zh="{e(w['alt_zh'])}">
+        <img src="{p}media/ai/orig-{w['slug']}-640.jpg" width="{w['w']}" height="{w['h']}" loading="lazy" decoding="async" alt="{e(w['alt_en'])}" data-alt-en="{e(w['alt_en'])}" data-alt-zh="{e(w['alt_zh'])}">
         <figcaption><span class="tag tag-orig">{t2("Original", "原作")}</span> {credit()}</figcaption>
       </figure>
       {remix_share(w, r, p)}
@@ -582,14 +617,14 @@ def remix_page(w, r, all_remixes):
 def lab_pick(i, w):
     on = i == 0
     return (f'<button type="button" class="lab-pick{" is-on" if on else ""}" data-work="{i}" aria-pressed="{"true" if on else "false"}">'
-            f'<img data-src="assets/ai/orig-{w["slug"]}-640.webp" width="{w["w"]}" height="{w["h"]}" alt="" decoding="async">'
+            f'<img data-src="media/ai/orig-{w["slug"]}-640.webp" width="{w["w"]}" height="{w["h"]}" alt="" decoding="async">'
             f'{t2(w["title_en"], w["title_zh"], cls="lab-pick-name")}</button>')
 
 
 def prune_ungranted_lab_assets(kept_remix_names):
     """Remove remix pages/cards, AI stills, the character sheet and the clip
     when their source painting is not granted."""
-    ai = SITE / "assets" / "ai"
+    ai = MEDIA / "ai"
     if not ai.exists():
         return
     granted_slugs = {w["slug"] for w in granted_lab_works()}
@@ -602,7 +637,7 @@ def prune_ungranted_lab_assets(kept_remix_names):
         for r in w["remixes"]:
             for f in ai.glob(f"{r['name']}*"):
                 f.unlink()
-            og = SITE / "og" / f"remix-{r['name']}.jpg"
+            og = MEDIA / "og" / f"remix-{r['name']}.jpg"
             if og.exists():
                 og.unlink()
     ch = LAB["character"]
@@ -650,13 +685,14 @@ def write_game():
     # still keep this stub index. Don't leave painting files linked.
     if game_dir.exists():
         (game_dir / "index.html").write_text(html, encoding="utf-8")
-        for f in [game_dir / "board-bg.jpg", game_dir / "lumi.webp"]:
-            if f.exists():
-                f.unlink()
-        sprites = game_dir / "sprites"
-        if sprites.exists():
-            import shutil
-            shutil.rmtree(sprites)
+    media_game = MEDIA / "game"
+    for f in [media_game / "board-bg.jpg", media_game / "lumi.webp"]:
+        if f.exists():
+            f.unlink()
+    sprites = media_game / "sprites"
+    if sprites.exists():
+        import shutil
+        shutil.rmtree(sprites)
 
 
 def ailab_block():
@@ -681,10 +717,10 @@ def ailab_block():
     if show_character or show_clip:
         parts = ['<div class="lab-more">']
         if show_character:
-            cw, chh = Image.open(SITE / "assets" / "ai" / f"{ch['name']}.jpg").size
+            cw, chh = media_size(f"ai/{ch['name']}.jpg")
             parts.append(
                 f'<figure class="lab-card">'
-                f'<img data-src="assets/ai/{ch["name"]}-640.webp" data-srcset="assets/ai/{ch["name"]}-640.webp 640w, assets/ai/{ch["name"]}.jpg {cw}w" sizes="(min-width: 900px) 460px, 92vw" width="{cw}" height="{chh}" alt="{e(ch["alt_en"])}" data-alt-en="{e(ch["alt_en"])}" data-alt-zh="{e(ch["alt_zh"])}" decoding="async">'
+                f'<img data-src="media/ai/{ch["name"]}-640.webp" data-srcset="media/ai/{ch["name"]}-640.webp 640w, media/ai/{ch["name"]}.jpg {cw}w" sizes="(min-width: 900px) 460px, 92vw" width="{cw}" height="{chh}" alt="{e(ch["alt_en"])}" data-alt-en="{e(ch["alt_en"])}" data-alt-zh="{e(ch["alt_zh"])}" decoding="async">'
                 f'<figcaption><p class="lab-step-t"><span class="lab-n">4</span>{t2("Meet " + ch["name_en"] + " / " + ch["name_zh"], "认识" + ch["name_zh"] + " / " + ch["name_en"])}</p>'
                 f'<p class="lab-cap">{t2(ch["intro_en"], ch["intro_zh"])}</p>'
                 f'<p class="lab-ai-line"><span class="tag tag-ai">AI</span> {AI_LABEL}</p></figcaption></figure>'
@@ -692,8 +728,8 @@ def ailab_block():
         if show_clip:
             parts.append(
                 f'<figure class="lab-card">'
-                f'<video class="lab-video" muted playsinline webkit-playsinline="true" loop preload="none" controls data-lab-poster="assets/ai/{clip["poster"]}" width="1280" height="720">'
-                f'<source data-src="assets/ai/{clip["file"]}" type="video/mp4"></video>'
+                f'<video class="lab-video" muted playsinline webkit-playsinline="true" loop preload="none" controls data-lab-poster="media/ai/{clip["poster"]}" width="1280" height="720">'
+                f'<source data-src="media/ai/{clip["file"]}" type="video/mp4"></video>'
                 f'<figcaption><p class="lab-step-t"><span class="lab-n">5</span>{t2("A 10-second clip to send to family", "一段 10 秒小片，发给家人")}</p>'
                 f'<p class="lab-cap">{t2("From the original painting to three AI looks and the new character. Labeled as an AI remix of a student painting.", "从原作到三种 AI 风格，再到新角色。已标明这是学生作品的 AI 再创作。")}</p>'
                 f'<p class="lab-ai-line"><span class="tag tag-ai">AI</span> {AI_LABEL}</p></figcaption></figure>'
@@ -726,9 +762,9 @@ def ailab_block():
           </div>
           <div class="lab-stage">
             <div class="compare lab-compare" data-compare style="--ar:{W0}/{H0}">
-              <img class="compare-ai" data-src="assets/ai/{r0['name']}-640.jpg" data-srcset="assets/ai/{r0['name']}-640.jpg 640w, assets/ai/{r0['name']}.jpg {W0}w" sizes="(min-width: 900px) 600px, 92vw" width="{W0}" height="{H0}" alt="{e(r0['alt_en'])}" draggable="false">
+              <img class="compare-ai" data-src="media/ai/{r0['name']}-640.jpg" data-srcset="media/ai/{r0['name']}-640.jpg 640w, media/ai/{r0['name']}.jpg {W0}w" sizes="(min-width: 900px) 600px, 92vw" width="{W0}" height="{H0}" alt="{e(r0['alt_en'])}" draggable="false">
               <div class="compare-orig-wrap">
-                <img class="compare-orig" data-src="assets/ai/orig-{w0['slug']}-640.jpg" data-srcset="assets/ai/orig-{w0['slug']}-640.jpg 640w, assets/ai/orig-{w0['slug']}-1024.jpg 1024w" sizes="(min-width: 900px) 600px, 92vw" width="{w0['w']}" height="{w0['h']}" alt="{e(w0['alt_en'])}" draggable="false">
+                <img class="compare-orig" data-src="media/ai/orig-{w0['slug']}-640.jpg" data-srcset="media/ai/orig-{w0['slug']}-640.jpg 640w, media/ai/orig-{w0['slug']}-1024.jpg 1024w" sizes="(min-width: 900px) 600px, 92vw" width="{w0['w']}" height="{w0['h']}" alt="{e(w0['alt_en'])}" draggable="false">
               </div>
               <div class="compare-handle" aria-hidden="true"></div>
               <input class="compare-range" type="range" min="0" max="100" value="50" data-aria-en="Drag to compare the original painting with the AI remix" data-aria-zh="拖动对比原作和 AI 再创作" aria-label="Drag to compare the original painting with the AI remix">
@@ -754,7 +790,7 @@ def catalog_list_page(kind, ident, title_en, title_zh, intro_en, intro_zh, items
     url = f"{SITE_URL}/{kind}/{ident}/"
     title = f"{title_en} / {title_zh} · {STUDIO_EN}"
     desc = intro_en
-    meta = og_meta(title, desc, url, f"{SITE_URL}/og/home.jpg", f"{STUDIO_EN} · Bothell")
+    meta = og_meta(title, desc, url, f"{SITE_URL}/media/og/home.jpg", f"{STUDIO_EN} · Bothell")
     tiles = "\n".join(tile(w, p) for w in items) or ("<p>" + t2("No consented works to show.", "暂无已获同意展示的作品。") + "</p>")
     return f"""<!doctype html>
 <html lang="en">
@@ -812,6 +848,11 @@ def inject(text, name, block):
     return pat.sub(lambda m: m.group(1) + "\n" + block + "\n" + m.group(3), text)
 
 def main():
+    if not PAGES_ONLY:
+        for d in ("studio", "ai"):
+            if not (MEDIA / d).is_dir():
+                raise SystemExit(f"media-stage/{d} is missing. It holds files that are not rebuilt from content/sources "
+                                 f"(AI stills, studio photos, game art). Restore it with scripts/upload_r2_media.py --pull.")
     arts = {}
     for w in WORKS:
         arts[w["slug"]] = responsive(w)
@@ -826,7 +867,7 @@ def main():
         (d / "index.html").write_text(work_page(w, i), encoding="utf-8")
     prune("work", {w["slug"] for w in WORKS})
     live = {w["slug"] for w in WORKS}
-    for f in (SITE / "assets" / "works").glob("*"):
+    for f in (MEDIA / "works").glob("*"):
         # Full-resolution sources live in content/sources/, never in site/
         if "-source." in f.name:
             f.unlink()
@@ -834,7 +875,7 @@ def main():
         prefix = f.name.rsplit(".", 1)[0].rsplit("-", 1)[0]
         if prefix not in live:
             f.unlink()
-    for f in (SITE / "og").glob("*.jpg"):
+    for f in (MEDIA / "og").glob("*.jpg"):
         if f.stem not in {"home", "wechat-share-300"} and not f.stem.startswith("remix-") and f.stem not in live:
             f.unlink()
     names = set()
@@ -882,13 +923,13 @@ def main():
     idx = SITE / "index.html"; text = idx.read_text(encoding="utf-8")
     home_meta = og_meta(f"{STUDIO_EN} / {STUDIO_ZH} · Kids' art classes in Bothell, WA",
                         "Kids' art classes in Bothell, WA: ages 4-6, 7-10 and 11+, in small groups. See the student portfolio and ask about classes on WeChat.",
-                        f"{SITE_URL}/", f"{SITE_URL}/og/home.jpg", f"{STUDIO_EN} · Bothell, with three framed student paintings")
+                        f"{SITE_URL}/", f"{SITE_URL}/media/og/home.jpg", f"{STUDIO_EN} · Bothell, with three framed student paintings")
     text = inject(text, "og", home_meta)
     gp = SITE / "game" / "index.html"
     if source_is_granted((CATALOG.get("game") or {}).get("from")):
         game_meta = og_meta("Find the fish among the lanterns / 灯笼里找小鱼 · It is a studio",
                             "A little tap game for kids. The hidden fish comes from a student painting; the Lumi remix is labeled AI.",
-                            f"{SITE_URL}/game/", f"{SITE_URL}/og/home.jpg", f"{STUDIO_EN} · Bothell")
+                            f"{SITE_URL}/game/", f"{SITE_URL}/media/og/home.jpg", f"{STUDIO_EN} · Bothell")
         gp.write_text(inject(gp.read_text(encoding="utf-8"), "og", game_meta), encoding="utf-8")
     text = inject(text, "wechat", wechat_thumb(""))
     text = inject(text, "hero", hero_block(hero))
