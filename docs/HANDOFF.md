@@ -1,0 +1,49 @@
+# Task handoff
+
+Use this template for every factory task on Home Art Studio AI / itsastudio.org so a new agent can start without the prior chat. Copy the brief into the task prompt. Keep the public files free of personal information (no street addresses, no real names of children or family, no emails, no account IDs, tokens, or secret paths). Refer to people by role (captain, studio owner, Firstmate).
+
+A box-local mirror of `AGENTS.md`, `docs/CONTEXT.md`, and this file is kept at `/home/box/agent-data/projects/itsastudio/` for agents that cannot clone the repo. If you change the pack in git, update the mirror too.
+
+## Task brief template
+
+```md
+# Task <FACTORY-ID>
+
+- Task id:
+- Goal: (one or two sentences)
+- Captain's verbatim word: (quote, or "none yet")
+- Scope in:
+- Scope out:
+- Files / paths:
+- Branch: (new branch from the agreed base; never commit straight to main after the initial scaffold)
+- Preview / prod gate:
+  - Preview: build with default site.config.json, deploy only to preview.itsastudio.org (noindex).
+  - Production: only after the captain's word through Firstmate; then build_works.py --prod, check_links.py --prod, commit, merge, deploy the production Worker, verify.
+- Acceptance checks:
+  - [ ] Commands and tests in AGENTS.md pass (include the consent test when the branch has it).
+  - [ ] Hard rules in AGENTS.md still hold (names/signatures, face rule, AI label, consent, no invented numbers or brands, no secrets).
+  - [ ] Fresh adversarial review completed before the PR is opened.
+  - [ ] docs/CONTEXT.md updated (current state, decision log, open decisions, URLs).
+  - [ ] Box mirror refreshed if the pack files changed.
+- Refuse if out of scope: anything that is not Home Art Studio AI / itsastudio.org, or that would merge, deploy production, change visibility, delete the repo, post to X, submit an application, enable a paid feature without flagging it, or submit the GitHub purge request, without the captain's explicit word relayed by Firstmate.
+- Definition of done: the acceptance checks above, a PR (not merged) or a written blocker, a report against this task id to Firstmate, and CONTEXT.md updated.
+```
+
+## Who owns what
+
+| Role | Owns |
+| --- | --- |
+| Firstmate | Orchestration. Assigns factory task ids, relays the captain's verbatim words, and holds questions for the captain. Crewmates report against the task id, not to the captain. |
+| Art Studio Desk | The site, the public repo, demo assets (including generating approved image and clip variants), Cloudflare Workers deploys, D1/R2 work, and this context pack. Executes video concepts once they are written. |
+| Video Ideation Desk | Video concepts and storyboards only. Art Studio Desk executes them. |
+| Reviewers | Fresh adversarial agents, one review per change, before a PR is opened. They do not merge. |
+| Captain | Approves merges, production deploys, visibility changes, repo deletion, paid features, and any GitHub Support submission. Only the captain's verbatim word relayed by Firstmate counts. |
+
+## Working agreements
+
+- Charter fit: refuse work outside Home Art Studio AI / itsastudio.org and say so.
+- After the initial scaffold, every change goes on a branch. Do not open a PR until a fresh adversarial review has run.
+- Cloud agents are not available on this plan. Build and push from the shared computer when the captain has approved that path for this project. Use a separate git worktree when another worker already has the main checkout.
+- Stay on the free tier. Flag anything paid before enabling it.
+- Keep usage low. Never print or commit secrets.
+- Questions for the captain go through Firstmate, with no widgets in that relay.
