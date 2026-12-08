@@ -252,14 +252,21 @@
       <p class="studio-extra" data-i18n="studioSmall">Small-group learning, with room for individual guidance.</p>
       <p class="studio-extra" data-i18n="studioCamp">Past event: the 2026 summer camp for ages 4-6 covered art, music, Chinese, calligraphy, and clay.</p>
 
-      <div class="enroll" id="contact">
-        <img decoding="async" loading="lazy" class="qr" src="ui/wechat-qr.jpg" data-i18n-alt="altQr" alt="WeChat QR code for It is a studio" width="640" height="640">
-        <div>
-          <p class="enroll-label" data-i18n="wechatLabel">Add us on WeChat</p>
-          <p data-i18n="wechatScan">Open WeChat, scan the code, and send your child's age plus the program you're interested in.</p>
+      <section class="enroll" id="contact" aria-labelledby="wechat-contact-title">
+        <div class="enroll-qr">
+          <img decoding="async" loading="lazy" class="qr" src="ui/wechat-qr.jpg" data-i18n-alt="altQr" alt="WeChat QR code for It is a studio" width="640" height="640">
+          <a class="enroll-qr-link" href="ui/wechat-qr.jpg"><span data-en="Open larger QR code" data-zh="查看大号二维码">Open larger QR code</span></a>
+        </div>
+        <div class="enroll-copy">
+          <h3 class="enroll-label" id="wechat-contact-title" data-i18n="wechatLabel">Add us on WeChat</h3>
+          <ul class="enroll-steps">
+            <li><span data-en="In WeChat: press and hold the QR image, then choose Recognize QR Code if available." data-zh="在微信里：长按二维码图片，如果有「识别图中二维码」，点它即可。">In WeChat: press and hold the QR image, then choose Recognize QR Code if available.</span></li>
+            <li><span data-en="On the same phone: save the QR image, or take a screenshot, then open WeChat → Scan → Album and select it." data-zh="只有一台手机：保存二维码图片或截屏，再打开微信 → 扫一扫 → 相册，选中图片。">On the same phone: save the QR image, or take a screenshot, then open WeChat → Scan → Album and select it.</span></li>
+            <li><span data-en="On another screen: use WeChat Scan to scan the code directly." data-zh="在另一块屏幕上：用手机微信扫一扫，直接扫描二维码。">On another screen: use WeChat Scan to scan the code directly.</span></li>
+          </ul>
           <p class="muted" data-i18n="wechatCaption">Primary contact for class questions and trial lesson requests.</p>
         </div>
-      </div>
+      </section>
     </section>
 
     <section class="chapter cta-end">
