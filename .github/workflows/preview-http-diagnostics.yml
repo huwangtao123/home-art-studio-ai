@@ -1,4 +1,3 @@
-# One-shot read-only observation; no credentials.
 name: One-shot public preview HTTP diagnosis
 on:
   push:
@@ -31,7 +30,7 @@ jobs:
           def inspect(task):
               label, fresh = task
               url = TARGETS[label] + ("?preview_verify=" + secrets.token_hex(12) if fresh else "")
-              req = Request(url, headers={"Accept-Encoding":"identity","Cache-Control":"no-cache"})
+              req = Request(url, headers={"Accept-Encoding":"identity","Cache-Control":"no-cache","User-Agent":"ItsAStudio-Preview-Release-Check/1.0"})
               try:
                   try:
                       r = build_opener(NoRedirect()).open(req, timeout=16)
@@ -58,7 +57,7 @@ jobs:
               "challenge-html": b"/cdn-cgi/challenge-platform/",
           }
           for label,fresh,code,body,cache,challenge,is_html in rs[1:]:
-              print(f"{label} fresh={fresh} status={code} bytes={len(body)} digest={sha256(body).hexdigest()} cache={cache} challenge={challenge} html={is_html}")
+              print(f"{label} fresh={fresh} status={code} bytes={len(body)} digest={sha256(body).hexdigest()} cache={cache} challenge={challenge} html={is_html} cf1010={code==403 and body.strip()==b'error code: 1010'}")
               if code != 200 or body == base or len(body)>200000:
                   continue
               changes = [q for q in SequenceMatcher(a=base.splitlines(),b=body.splitlines(),autojunk=False).get_opcodes() if q[0]!="equal"]
