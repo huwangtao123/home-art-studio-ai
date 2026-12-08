@@ -55,6 +55,8 @@ Dates are in America/Los_Angeles.
 
 ## Known follow-ups
 
+- **2026-12-07 — Design system.** [Proposed v0.1](DESIGN-SYSTEM.md) audits existing UI and defines bilingual, accessible components. No CSS was deployed; the private local UI/UX skill was unavailable for review.
+
 For a later branch, not sneak-ins on a merge:
 
 - When a lab or game source student is denied, leftover game JS, CSS, and i18n may remain; a denied build must not delete tracked binaries by accident.
