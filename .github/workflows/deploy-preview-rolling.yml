@@ -1,0 +1,146 @@
+name: Refresh studio preview (manual, static only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Validate without credentials, or request owner approval for a preview-only publish
+        type: choice
+        default: validate
+        required: true
+        options: [validate, publish]
+      baseline_sha:
+        description: Full Git SHA of the currently deployed consent-safe preview
+        type: string
+        required: true
+      baseline_version:
+        description: Full active Worker version UUID from the currently deployed consent-safe preview
+        type: string
+        required: true
+      pull_request:
+        description: Open same-repository PR number targeting the preview source branch
+        type: string
+        required: true
+      source_sha:
+        description: Full reviewed SHA at the head of the preview pull request
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: studio-preview-worker
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    if: github.repository == 'huwangtao123/home-art-studio-ai' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      module_sha256: ${{ steps.rebuild.outputs.module_sha256 }}
+    steps:
+      - name: Check out trusted release code
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ github.sha }}
+          path: trusted
+          persist-credentials: false
+      - name: Verify the reviewed same-repository pull request and exact source SHA
+        env:
+          SOURCE: ${{ inputs.source_sha }}
+          BASE: ${{ inputs.baseline_sha }}
+          PR: ${{ inputs.pull_request }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE" =~ ^[a-f0-9]{40}$ && "$BASE" =~ ^[a-f0-9]{40}$ ]]
+          python3 trusted/scripts/preview_rolling_release.py check-pr . --baseline "$BASE" --candidate "$SOURCE" --pr "$PR"
+      - name: Check out exact candidate revision
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ inputs.source_sha }}
+          path: candidate
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check static-only diff before running the unchanged build
+        env:
+          SOURCE: ${{ inputs.source_sha }}
+          BASE: ${{ inputs.baseline_sha }}
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s trusted/scripts -p 'test_preview*.py'
+          python3 trusted/scripts/preview_rolling_release.py check candidate --baseline "$BASE" --candidate "$SOURCE"
+      - name: Rebuild and verify without deployment credentials
+        id: rebuild
+        env:
+          SOURCE: ${{ inputs.source_sha }}
+          BASE: ${{ inputs.baseline_sha }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y fonts-noto-cjk
+          python3 -m venv "$RUNNER_TEMP/studio-preview-venv"
+          py="$RUNNER_TEMP/studio-preview-venv/bin/python"
+          "$py" -m pip install --disable-pip-version-check 'Pillow==13.0.0'
+          (
+            cd candidate
+            "$py" scripts/build_works.py --pages-only
+            "$py" scripts/check_links.py
+            "$py" scripts/test_consent_build.py
+            node scripts/test_worker_media.mjs
+            node scripts/test_preview_share.mjs
+            git diff --exit-code
+          )
+          digest="$(python3 trusted/scripts/preview_rolling_release.py prepare candidate --baseline "$BASE" --candidate "$SOURCE" --module candidate/preview-share-worker/worker.js)"
+          [[ "$digest" =~ ^[a-f0-9]{64}$ ]]
+          printf 'module_sha256=%s\n' "$digest" >> "$GITHUB_OUTPUT"
+
+  publish:
+    if: github.event_name == 'workflow_dispatch' && inputs.action == 'publish' && github.repository == 'huwangtao123/home-art-studio-ai' && github.ref == 'refs/heads/main'
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: studio-preview
+      url: https://preview.itsastudio.org
+    steps:
+      - name: Check out the trusted workflow revision
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ github.sha }}
+          path: trusted
+          persist-credentials: false
+      - name: Verify exact owner-reviewed dispatch inputs against the open preview pull request
+        env:
+          SOURCE: ${{ inputs.source_sha }}
+          BASE: ${{ inputs.baseline_sha }}
+          PR: ${{ inputs.pull_request }}
+          VERSION: ${{ inputs.baseline_version }}
+        run: |
+          set -euo pipefail
+          [[ "$BASE" =~ ^[a-f0-9]{40}$ ]]
+          [[ "$VERSION" =~ ^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$ ]]
+          python3 trusted/scripts/preview_rolling_release.py check-pr . --baseline "$BASE" --candidate "$SOURCE" --pr "$PR"
+      - name: Check out approved candidate as Git data only
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ inputs.source_sha }}
+          path: candidate
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Stage verified static Assets; activate only the fixed preview Worker
+        env:
+          SOURCE: ${{ inputs.source_sha }}
+          BASE: ${{ inputs.baseline_sha }}
+          PR: ${{ inputs.pull_request }}
+          CF_ACCOUNT_ID: ${{ secrets.STUDIO_PREVIEW_ACCOUNT_ID }}
+          CF_WORKERS_TOKEN: ${{ secrets.STUDIO_PREVIEW_WORKERS_TOKEN }}
+          CF_PREVIEW_SETTINGS_SHA256: ${{ vars.STUDIO_PREVIEW_SETTINGS_SHA256 }}
+          CF_PREVIEW_ASSET_ROUTING: ${{ vars.STUDIO_PREVIEW_ASSET_ROUTING }}
+          CF_PREVIEW_BASE_VERSION: ${{ inputs.baseline_version }}
+          CF_PREVIEW_MODULE_SHA256: ${{ needs.validate.outputs.module_sha256 }}
+        run: |
+          set -euo pipefail
+          python3 trusted/scripts/preview_rolling_release.py check-pr . --baseline "$BASE" --candidate "$SOURCE" --pr "$PR"
+          python3 trusted/scripts/preview_rolling_release.py publish candidate --baseline "$BASE" --candidate "$SOURCE"
