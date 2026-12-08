@@ -12,7 +12,7 @@ from pathlib import Path
 import re
 import secrets
 import sys
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, build_opener
 
 from preview_deploy import (PREVIEW, KNOWN_MIME, BINARY_PATHS, OBSERVATIONAL_FIELDS, NoRedirect, PageMetadata,
@@ -171,7 +171,10 @@ def probe(url, *, fresh=True):
     require(url.startswith((PREVIEW + "/", ALIAS + "/", PROD + "/")), "Unexpected HTTP probe host")
     if fresh:
         url += ("&" if "?" in url else "?") + "preview_verify=" + secrets.token_hex(12)
-    req = Request(url, headers={"Accept-Encoding": "identity", "Cache-Control": "no-cache"})
+    # A truthful application identifier, not a browser identity. Cloudflare documents
+    # this for automated clients on workers.dev: the urllib default gets 403/1010.
+    req = Request(url, headers={"Accept-Encoding": "identity", "Cache-Control": "no-cache",
+                                "User-Agent": "ItsAStudio-Preview-Release-Check/1.0"})
     try:
         response = build_opener(NoRedirect()).open(req, timeout=30)
     except HTTPError as exc:
@@ -180,6 +183,46 @@ def probe(url, *, fresh=True):
         data = response.read(2 * 1024 * 1024 + 1)
         require(len(data) <= 2 * 1024 * 1024, "Probe response too large")
         return response.code, {k.lower(): v for k, v in response.headers.items()}, data
+
+
+# Only the observed Cloudflare Web Analytics module, inserted once immediately
+# before </body> on the custom preview host. Nothing else in the page is normalized.
+CF_BEACON = re.compile(
+    rb"""<script type="module" src="https://static\.cloudflareinsights\.com/beacon\.min\.js/v[a-f0-9]{13,96}" """
+    rb"""integrity="sha512-[A-Za-z0-9+/]{86}==" """
+    rb"""data-cf-beacon='\{"version":"[0-9]{4}\.[0-9]{1,2}\.[0-9]{1,3}","token":"[a-f0-9]{32}","r":1,"spa":2\}' """
+    rb"""crossorigin="anonymous"></script>\n"""
+)
+
+
+def homepage_matches(host, received, expected):
+    if received == expected:
+        return True
+    if host != PREVIEW:
+        return False
+    prefix, marker, suffix = expected.rpartition(b"</body>")
+    if not marker or not received.startswith(prefix) or not received.endswith(marker + suffix):
+        return False
+    inserted = received[len(prefix):len(received) - len(marker + suffix)]
+    return len(inserted) <= 600 and CF_BEACON.fullmatch(inserted) is not None
+
+
+def verify_preview_baseline(base_home, prober=probe):
+    failures = []
+    for label, host in (("preview.itsastudio.org", PREVIEW), ("workers.dev alias", ALIAS)):
+        try:
+            status, headers, body = prober(host + "/")
+        except (URLError, TimeoutError):
+            failures.append(f"{label}: request could not complete")
+            continue
+        if status != 200:
+            reason = " (Cloudflare 1010)" if status == 403 and body.strip() == b"error code: 1010" else ""
+            if headers.get("cf-mitigated") == "challenge":
+                reason = " (Cloudflare challenge)"
+            failures.append(f"{label}: HTTP {status}{reason}")
+        elif not homepage_matches(host, body, base_home):
+            failures.append(f"{label}: homepage bytes differ from reviewed baseline")
+    require(not failures, "Preview baseline check failed: " + "; ".join(failures))
 
 
 def verify_legacy(prober, hosts, *, fallback=False):
@@ -208,11 +251,9 @@ def deploy(cf, payload, settings_digest, route, prober=probe):
     settings = cf.settings()
     meta = settings_for_upload(settings, settings_digest)
     old_status, _, old_home = prober(PROD + "/")
-    baseline = prober(PREVIEW + "/")
-    alias = prober(ALIAS + "/")
-    require(old_status == 200 and baseline[0] == alias[0] == 200 and
-            baseline[2] == alias[2] == base_home and cf.deployed_script() == stock,
-            "Production probe or exact live baseline on both preview hosts cannot be verified")
+    verify_preview_baseline(base_home, prober)
+    require(old_status == 200 and cf.deployed_script() == stock,
+            "Production probe or exact live preview script could not be verified")
 
     def staged(module, expected_previous):
         require(cf.latest() == expected_previous and cf.active() == start,
@@ -241,7 +282,8 @@ def deploy(cf, payload, settings_digest, route, prober=probe):
         settings_for_upload(cf.settings(), settings_digest)
         for host in (PREVIEW, ALIAS):
             current = prober(host + "/")
-            require(current[0] == 200 and current[2] == home, "Preview homepage is not the approved build")
+            require(current[0] == 200 and homepage_matches(host, current[2], home),
+                    f"Preview homepage is not the approved build on {host}")
             for path, digest in hashes.values():
                 status, h, data = prober(host + path)
                 require(status == 200 and h.get("content-type", "").split(";")[0] == "image/jpeg" and
@@ -271,8 +313,13 @@ def main():
     modes = p.add_mutually_exclusive_group()
     modes.add_argument("--publish", action="store_true")
     modes.add_argument("--readiness", action="store_true")
+    modes.add_argument("--public-check", action="store_true")
     args = p.parse_args()
     try:
+        if args.public_check:
+            verify_preview_baseline(git(args.checkout, "show", f"{BASE}:site/index.html"))
+            print("Both preview hosts match the reviewed baseline (allowing one known Cloudflare analytics tag on the custom hostname); no credentials or writes used.")
+            return 0
         if args.check_source:
             check_source(args.checkout)
             return 0
@@ -289,9 +336,7 @@ def main():
             fingerprint = sha256(json_bytes({k: v for k, v in settings.items()
                                              if k not in OBSERVATIONAL_FIELDS})).hexdigest()
             settings_for_upload(settings, fingerprint)
-            for host in (PREVIEW, ALIAS):
-                result = probe(host + "/")
-                require(result[0] == 200 and result[2] == payload[-1], "Preview baseline differs")
+            verify_preview_baseline(payload[-1])
             require(cf.latest() == before[1] and cf.deployed_script() == payload[3] and cf.active() == before,
                     "Could not verify exact baseline, active deployment and secret lineage")
             print("Read-only preview checks passed. Nothing was uploaded or activated.")
