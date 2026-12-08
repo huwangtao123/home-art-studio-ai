@@ -3,65 +3,19 @@ on:
   push:
     branches: [ops/preview-http-diagnostics]
     paths: [.github/workflows/preview-http-diagnostics.yml]
-permissions: {}
+permissions:
+  contents: read
 jobs:
-  check:
+  verify:
     if: github.repository == 'huwangtao123/home-art-studio-ai'
     runs-on: ubuntu-24.04
-    timeout-minutes: 3
+    timeout-minutes: 5
     steps:
-      - name: Compare public preview responses with reviewed baseline (no credentials)
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Run the identical proposed public preflight, without deployment access
         run: |
-          python3 - <<'PY'
-          from urllib.error import HTTPError, URLError
-          from urllib.request import Request, HTTPRedirectHandler, build_opener
-          from hashlib import sha256
-          from html.parser import HTMLParser
-          from difflib import SequenceMatcher
-          import secrets, re, concurrent.futures
-          class NoRedirect(HTTPRedirectHandler):
-              def redirect_request(self, *a, **kw):
-                  return None
-          TARGETS = {
-              "baseline": "https://raw.githubusercontent.com/huwangtao123/home-art-studio-ai/53d231721b60703c688313181ea7a3fdcf2e07e1/site/index.html",
-              "custom-preview": "https://preview.itsastudio.org/",
-              "worker-alias": "https://home-art-studio-ai-preview.smartclaw.workers.dev/",
-          }
-          def inspect(task):
-              label, fresh = task
-              url = TARGETS[label] + ("?preview_verify=" + secrets.token_hex(12) if fresh else "")
-              req = Request(url, headers={"Accept-Encoding":"identity","Cache-Control":"no-cache","User-Agent":"ItsAStudio-Preview-Release-Check/1.0"})
-              try:
-                  try:
-                      r = build_opener(NoRedirect()).open(req, timeout=16)
-                  except HTTPError as exc:
-                      r = exc
-                  with r:
-                      body = r.read(2*1024*1024+1)
-                      cache = r.headers.get("CF-Cache-Status")
-                      cache = cache if cache in {"HIT","MISS","BYPASS","DYNAMIC","EXPIRED","REVALIDATED","STALE","UPDATING"} else "none/other"
-                      return label, fresh, r.code, body, cache, r.headers.get("CF-Mitigated") == "challenge", r.headers.get_content_type() == "text/html"
-              except (URLError, TimeoutError):
-                  return label,fresh,0,b"","none/other",False,False
-          tasks = [("baseline",False)] + [(label,fresh) for label in ("custom-preview","worker-alias") for fresh in (False,True,True)]
-          with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
-              rs = list(pool.map(inspect,tasks))
-          base = rs[0][3]
-          if rs[0][2] != 200 or sha256(base).hexdigest() != "ced3b28460f76129c3b72617cc99c8fb46f1874ada6711e3170e20e13d85bfee":
-              raise SystemExit("The reviewed source baseline could not be retrieved unmodified.")
-          signatures = {
-              "email-obfuscation": b"/cdn-cgi/l/email-protection",
-              "email-script": b"/cdn-cgi/scripts/",
-              "analytics-beacon": b"static.cloudflareinsights.com/beacon",
-              "rocket-loader": b"rocket-loader",
-              "challenge-html": b"/cdn-cgi/challenge-platform/",
-          }
-          for label,fresh,code,body,cache,challenge,is_html in rs[1:]:
-              print(f"{label} fresh={fresh} status={code} bytes={len(body)} digest={sha256(body).hexdigest()} cache={cache} challenge={challenge} html={is_html} cf1010={code==403 and body.strip()==b'error code: 1010'}")
-              if code != 200 or body == base or len(body)>200000:
-                  continue
-              changes = [q for q in SequenceMatcher(a=base.splitlines(),b=body.splitlines(),autojunk=False).get_opcodes() if q[0]!="equal"]
-              for op,i,j,k,l in changes[:12]:
-                  added=b"\n".join(body.splitlines()[k:l])
-                  print(f"  {op} baseline_lines={i+1}..{j} response_lines={k+1}..{l} signatures=" + ",".join(n for n,s in signatures.items() if s in added.lower()))
-          PY
+          set -euo pipefail
+          git fetch --no-tags --depth=1 https://github.com/huwangtao123/home-art-studio-ai.git 53d231721b60703c688313181ea7a3fdcf2e07e1
+          python3 scripts/preview_worker_upgrade.py . --public-check
