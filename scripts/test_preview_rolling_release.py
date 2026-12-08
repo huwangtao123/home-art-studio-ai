@@ -9,7 +9,9 @@ from urllib.error import HTTPError
 import unittest
 
 from preview_deploy import Blocked, PREVIEW, json_bytes
-from preview_rolling_release import BRANCH, MARKER, REPO, approved_pr, cards_for, publish, verify_pr
+from preview_rolling_release import (APPROVED_GAME_DESCRIPTION, BRANCH, MARKER, REPO,
+                                     approved_pr, cards_for, game_probes, publish, validate_game,
+                                     validate_paths, verify_pr, verify_release)
 from test_preview_deploy import FIXTURE
 
 OLD = "268246ce-1111-4111-8111-111111111111"
@@ -214,6 +216,71 @@ class TestGitHubPRRead(unittest.TestCase):
                 {"X-RateLimit-Remaining": "0"}, BytesIO(b"do not display this"))
             with self.assertRaisesRegex(Blocked, r"HTTP 403 \(GitHub API rate limit\)$"):
                 verify_pr("14", "a" * 40, "fake-job-token")
+
+
+class GameScope(unittest.TestCase):
+    game = f'''<meta name="robots" content="noindex, nofollow">
+<link rel="canonical" href="{PREVIEW}/game/">
+<meta property="og:url" content="{PREVIEW}/game/">
+<meta property="og:image" content="{PREVIEW + HOME_PATH}">
+<meta name="twitter:image" content="{PREVIEW + HOME_PATH}">
+<meta name="description" content="old desc">
+<meta property="og:description" content="old desc">
+<meta name="twitter:description" content="old desc">
+<meta property="og:title" content="Old title">
+<link rel="stylesheet" href="story.css">
+<script src="story.js"></script>'''.encode()
+    story = {"/game/story.css": b".card{color:black}",
+             "/game/story.js": b"document.createElementNS('http://www.w3.org/2000/svg','g');"}
+
+    def test_allowlisted_game_source_and_design_docs_but_not_data_or_images(self):
+        validate_paths({"DESIGN.md", "docs/design-system/tokens.css", "site/game/index.html", "site/game/story.js",
+                        "scripts/build_works.py", "scripts/templates/story-game.html", "scripts/test_story_game.mjs"}, True)
+        for path in ("src/worker.js", "content/catalog.json", "site/game/raw.jpg", "site/game/game.js",
+                     "scripts/templates/another.html", ".github/workflows/deploy-preview-rolling.yml", "site/docs/DESIGN.md"):
+            with self.subTest(path=path), self.assertRaises(Blocked):
+                validate_paths({"site/game/index.html", path}, True)
+        with self.assertRaisesRegex(Blocked, "No static changes"):
+            validate_paths({"docs/DESIGN-SYSTEM.md"}, True)
+
+    def test_reviewed_game_title_and_description_can_change_but_share_metadata_stays_exact(self):
+        newer = self.game.replace(b"old desc", APPROVED_GAME_DESCRIPTION.encode()).replace(b"Old title", b"New title")
+        validate_game(newer, self.game, self.story)
+        for bad in (newer.replace(b"noindex", b"index"),
+                    newer.replace(b'twitter:image" content="https://', b'twitter:image" content="http://'),
+                    newer.replace(APPROVED_GAME_DESCRIPTION.encode(), b"Unreviewed description"),
+                    newer.replace(b'href="story.css"', b'href="//outside.invalid/style.css"'),
+                    newer.replace(b'<script src="story.js">', b'<a href="story.js">'),
+                    newer + b'<style>#game { background: url(https://outside.invalid/image) }</style>',
+                    newer + b'<a href="../originals/cat.jpg">private input</a>'):
+            with self.subTest(bad=bad[-90:]), self.assertRaises(Blocked):
+                validate_game(bad, self.game, self.story)
+
+    def test_game_cannot_make_external_or_direct_network_requests(self):
+        for bad in (b'fetch("/api/feedback")', b"const endpoint='https://external.invalid/s';",
+                    b"@import url('//evil.invalid/test.css')"):
+            with self.subTest(bad=bad), self.assertRaises(Blocked):
+                validate_game(self.game, self.game, {**self.story, "/game/story.js": bad})
+
+    def test_verify_game_on_both_hosts_and_missing_assets_on_prior_version(self):
+        cards = {name: (path, sha256(JPEG).hexdigest()) for name, path in zip(("home","wechat"), CARDS)}
+        visited = set()
+        failed = None
+        fixture = Fake()
+        def probe(url, **kwargs):
+            path = url.split("/", 3)[-1]
+            if path == "game/":
+                visited.add(url)
+                return (200, {"content-type": "text/html"}, self.game + (b"stale" if failed == "html" else b""))
+            elif path == "game/story.js" and failed == "unexpected":
+                return (200, {"content-type": "text/javascript"}, b"unwanted")
+            return fixture.probe(url, **kwargs)
+        probes = game_probes({"/game/": self.game})
+        verify_release(HTML, cards, probes, probe)
+        self.assertEqual(len(visited), 2)
+        for failed in ("html", "unexpected"):
+            with self.subTest(failed=failed), self.assertRaises(Blocked):
+                verify_release(HTML, cards, probes, probe)
 
 
 if __name__ == "__main__":

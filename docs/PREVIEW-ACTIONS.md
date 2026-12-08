@@ -31,3 +31,11 @@ GitHub token with read-only pull request permission. A PR-endpoint failure stops
 before upload or activation, and logs only the HTTP code or connection class,
 never response bodies or credentials. This change does not alter deployment
 approval or grant any new Cloudflare permission.
+
+### Reviewed homepage, game, and design refreshes
+
+The rolling workflow’s owner gate and exact same-repository preview PR SHA remain required. The candidate must descend from the current deployed consent-safe source. The privileged path reads candidate Git blobs only; the separately isolated validation runner executes any reviewed game build template/generator and returns only the regenerated Worker digest. The candidate Worker, configuration, catalog, media, D1/R2 bindings, existing QR, share-image bytes, and owner-code dependencies must remain exact. The existing noindex preview Worker is reused byte-for-byte, never rebuilt or replaced from candidate code under credentials.
+
+The runtime diff may change homepage HTML/CSS and only `site/game/index.html`, `site/game/story.css`, and `site/game/story.js` for the game. Existing `game.js` and `game.css` remain untouched. The exact game generator/templates and design documentation paths are reviewable, but only files read from the `site/` Git tree enter the full Assets manifest. There are no new images or third-party game requests. Game title and the separately approved accurate description may change; the robots/canonical, preview URLs, and consent-gated Open Graph and Twitter share images stay exact.
+
+Both preview hosts must return the reviewed homepage, stylesheet, existing QR, game HTML and new story assets. Verification checks response digests and media types; the old version must return 404 for any new story asset it did not contain. If a post-activation check fails, bounded read-only retries precede restoration of only the previously verified consent-safe version. Never retry writes on an uncertain outcome. This is not a production workflow.
