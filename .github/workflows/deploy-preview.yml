@@ -1,10 +1,18 @@
-name: Deploy studio preview (manual)
+name: First studio preview Worker upgrade (manual)
 
 on:
   workflow_dispatch:
     inputs:
+      action:
+        description: Start with read-only readiness; publish only after reviewing its result
+        required: true
+        default: readiness
+        type: choice
+        options:
+          - readiness
+          - publish
       source_sha:
-        description: Full reviewed SHA at the head of feat/r2-d1-mobile-wechat
+        description: Full SHA at the preview branch head after merging only the reviewed PR #9
         required: true
         type: string
 
@@ -16,102 +24,72 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  validate:
-    if: github.repository == 'huwangtao123/home-art-studio-ai' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    outputs:
-      home: ${{ steps.media.outputs.home }}
-      wechat: ${{ steps.media.outputs.wechat }}
-    steps:
-      - name: Verify reviewed commit is the preview branch head
-        env:
-          SOURCE_SHA: ${{ inputs.source_sha }}
-        run: |
-          set -euo pipefail
-          [[ "$SOURCE_SHA" =~ ^[a-f0-9]{40}$ ]]
-          actual="$(git ls-remote https://github.com/huwangtao123/home-art-studio-ai.git refs/heads/feat/r2-d1-mobile-wechat | cut -f1)"
-          test "$SOURCE_SHA" = "$actual"
-      - name: Check out immutable source
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        with:
-          ref: ${{ inputs.source_sha }}
-          persist-credentials: false
-      - name: Install preview build prerequisites (no Cloudflare credentials)
-        run: |
-          sudo apt-get update
-          sudo apt-get install --no-install-recommends -y fonts-noto-cjk
-          python3 -m venv "$RUNNER_TEMP/studio-preview-venv"
-          "$RUNNER_TEMP/studio-preview-venv/bin/pip" install --disable-pip-version-check 'Pillow==13.0.0'
-      - name: Validate generated pages, consent, and public media routes
-        id: media
-        run: |
-          set -euo pipefail
-          py="$RUNNER_TEMP/studio-preview-venv/bin/python"
-          "$py" scripts/build_works.py --pages-only
-          "$py" scripts/check_links.py
-          "$py" scripts/test_consent_build.py
-          node scripts/test_worker_media.mjs
-          if [ -f scripts/test_story_categories.py ] || [ -f scripts/test_story_filter.mjs ]; then
-            test -f scripts/test_story_categories.py && test -f scripts/test_story_filter.mjs
-            "$py" scripts/test_story_categories.py
-            node scripts/test_story_filter.mjs
-          fi
-          git diff --exit-code
-          printf 'home=%s\n' "$(sha256sum media-stage/og/home.jpg | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-          printf 'wechat=%s\n' "$(sha256sum media-stage/og/wechat-share-300.jpg | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-
   deploy:
     if: github.repository == 'huwangtao123/home-art-studio-ai' && github.ref == 'refs/heads/main'
-    needs: validate
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     environment:
       name: studio-preview
       url: https://preview.itsastudio.org
     steps:
-      - name: Verify SHA was independently approved and is still current
-        env:
-          SOURCE_SHA: ${{ inputs.source_sha }}
-          APPROVED_SHA: ${{ vars.STUDIO_PREVIEW_APPROVED_SHA }}
-          BASE_SHA: ${{ vars.STUDIO_PREVIEW_BASE_SHA }}
-        run: |
-          set -euo pipefail
-          [[ "$SOURCE_SHA" =~ ^[a-f0-9]{40}$ ]]
-          [[ "$BASE_SHA" =~ ^[a-f0-9]{40}$ ]]
-          test "$SOURCE_SHA" = "$APPROVED_SHA"
-          actual="$(git ls-remote https://github.com/huwangtao123/home-art-studio-ai.git refs/heads/feat/r2-d1-mobile-wechat | cut -f1)"
-          test "$SOURCE_SHA" = "$actual"
-      - name: Check out uploader from the trusted workflow revision
+      - name: Check out trusted release workflow
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           ref: ${{ github.sha }}
           path: trusted
           persist-credentials: false
-      - name: Check out candidate as data, never run code from it
+      - name: Check preview branch and owner-approved commit
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          APPROVED_SHA: ${{ vars.STUDIO_PREVIEW_APPROVED_SHA }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_SHA" =~ ^[a-f0-9]{40}$ ]]
+          test "$SOURCE_SHA" = "$APPROVED_SHA"
+          actual="$(git ls-remote https://github.com/huwangtao123/home-art-studio-ai.git refs/heads/feat/r2-d1-mobile-wechat | cut -f1)"
+          test "$SOURCE_SHA" = "$actual"
+      - name: Check out exact reviewed preview tree (not a general-purpose runner)
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           ref: ${{ inputs.source_sha }}
           path: candidate
           fetch-depth: 0
           persist-credentials: false
-      - name: Verify the static-only diff and uploader mocks
-        env:
-          SOURCE_SHA: ${{ inputs.source_sha }}
-          BASE_SHA: ${{ vars.STUDIO_PREVIEW_BASE_SHA }}
+      - name: Verify entire candidate tree before executing any build code
+        run: python3 trusted/scripts/preview_worker_upgrade.py candidate --check-source
+      - name: Build and verify on the ephemeral runner, without Cloudflare secrets or public artifacts
         run: |
           set -euo pipefail
-          test "$(git -C candidate rev-parse HEAD)" = "$SOURCE_SHA"
-          git -C candidate merge-base --is-ancestor "$BASE_SHA" "$SOURCE_SHA"
-          python3 -m unittest discover -s trusted/scripts -p test_preview_deploy.py
-          python3 trusted/scripts/preview_deploy.py candidate --base-sha "$BASE_SHA" --check-only
-      - name: Upload checked static assets and update only the pinned preview Worker
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y fonts-noto-cjk
+          python3 -m venv "$RUNNER_TEMP/studio-preview-venv"
+          py="$RUNNER_TEMP/studio-preview-venv/bin/python"
+          "$py" -m pip install --disable-pip-version-check 'Pillow==13.0.0'
+          (
+            cd candidate
+            "$py" scripts/build_works.py --pages-only
+            "$py" scripts/check_links.py
+            "$py" scripts/test_consent_build.py
+            node scripts/test_worker_media.mjs
+            node scripts/test_preview_share.mjs
+            git diff --exit-code
+          )
+          python3 -m unittest discover -s trusted/scripts -p 'test_preview*.py'
+          python3 trusted/scripts/preview_worker_upgrade.py candidate --module candidate/preview-share-worker/worker.js
+      - name: Reconfirm approved head, stage safe rollback, and update fixed preview Worker
         env:
-          BASE_SHA: ${{ vars.STUDIO_PREVIEW_BASE_SHA }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          RELEASE_ACTION: ${{ inputs.action }}
           CF_WORKERS_TOKEN: ${{ secrets.STUDIO_PREVIEW_WORKERS_TOKEN }}
           CF_ACCOUNT_ID: ${{ secrets.STUDIO_PREVIEW_ACCOUNT_ID }}
           CF_PREVIEW_SETTINGS_SHA256: ${{ vars.STUDIO_PREVIEW_SETTINGS_SHA256 }}
           CF_PREVIEW_ASSET_ROUTING: ${{ vars.STUDIO_PREVIEW_ASSET_ROUTING }}
-          CF_PREVIEW_HOME_SHA256: ${{ needs.validate.outputs.home }}
-          CF_PREVIEW_WECHAT_SHA256: ${{ needs.validate.outputs.wechat }}
-        run: python3 trusted/scripts/preview_deploy.py candidate --base-sha "$BASE_SHA"
+        run: |
+          set -euo pipefail
+          actual="$(git ls-remote https://github.com/huwangtao123/home-art-studio-ai.git refs/heads/feat/r2-d1-mobile-wechat | cut -f1)"
+          test "$SOURCE_SHA" = "$actual"
+          case "$RELEASE_ACTION" in
+            readiness|publish) ;;
+            *) exit 1 ;;
+          esac
+          python3 trusted/scripts/preview_worker_upgrade.py candidate --module candidate/preview-share-worker/worker.js --"$RELEASE_ACTION"
