@@ -1,0 +1,95 @@
+name: First studio preview Worker upgrade (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Start with read-only readiness; publish only after reviewing its result
+        required: true
+        default: readiness
+        type: choice
+        options:
+          - readiness
+          - publish
+      source_sha:
+        description: Full SHA at the preview branch head after merging only the reviewed PR #9
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: studio-preview-worker
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.repository == 'huwangtao123/home-art-studio-ai' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: studio-preview
+      url: https://preview.itsastudio.org
+    steps:
+      - name: Check out trusted release workflow
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          path: trusted
+          persist-credentials: false
+      - name: Check preview branch and owner-approved commit
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          APPROVED_SHA: ${{ vars.STUDIO_PREVIEW_APPROVED_SHA }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_SHA" =~ ^[a-f0-9]{40}$ ]]
+          test "$SOURCE_SHA" = "$APPROVED_SHA"
+          actual="$(git ls-remote https://github.com/huwangtao123/home-art-studio-ai.git refs/heads/feat/r2-d1-mobile-wechat | cut -f1)"
+          test "$SOURCE_SHA" = "$actual"
+      - name: Check out exact reviewed preview tree (not a general-purpose runner)
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ inputs.source_sha }}
+          path: candidate
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify entire candidate tree before executing any build code
+        run: python3 trusted/scripts/preview_worker_upgrade.py candidate --check-source
+      - name: Build and verify on the ephemeral runner, without Cloudflare secrets or public artifacts
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y fonts-noto-cjk
+          python3 -m venv "$RUNNER_TEMP/studio-preview-venv"
+          py="$RUNNER_TEMP/studio-preview-venv/bin/python"
+          "$py" -m pip install --disable-pip-version-check 'Pillow==13.0.0'
+          (
+            cd candidate
+            "$py" scripts/build_works.py --pages-only
+            "$py" scripts/check_links.py
+            "$py" scripts/test_consent_build.py
+            node scripts/test_worker_media.mjs
+            node scripts/test_preview_share.mjs
+            git diff --exit-code
+          )
+          python3 -m unittest discover -s trusted/scripts -p 'test_preview*.py'
+          python3 trusted/scripts/preview_worker_upgrade.py candidate --module candidate/preview-share-worker/worker.js
+      - name: Reconfirm approved head, stage safe rollback, and update fixed preview Worker
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          RELEASE_ACTION: ${{ inputs.action }}
+          CF_WORKERS_TOKEN: ${{ secrets.STUDIO_PREVIEW_WORKERS_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.STUDIO_PREVIEW_ACCOUNT_ID }}
+          CF_PREVIEW_SETTINGS_SHA256: ${{ vars.STUDIO_PREVIEW_SETTINGS_SHA256 }}
+          CF_PREVIEW_ASSET_ROUTING: ${{ vars.STUDIO_PREVIEW_ASSET_ROUTING }}
+        run: |
+          set -euo pipefail
+          actual="$(git ls-remote https://github.com/huwangtao123/home-art-studio-ai.git refs/heads/feat/r2-d1-mobile-wechat | cut -f1)"
+          test "$SOURCE_SHA" = "$actual"
+          case "$RELEASE_ACTION" in
+            readiness|publish) ;;
+            *) exit 1 ;;
+          esac
+          python3 trusted/scripts/preview_worker_upgrade.py candidate --module candidate/preview-share-worker/worker.js --"$RELEASE_ACTION"
