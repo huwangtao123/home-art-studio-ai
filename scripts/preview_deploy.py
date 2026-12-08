@@ -203,6 +203,21 @@ def collect_assets(root, base):
     return manifest, blobs, home, worker, tuple(by_key[f"og/{path}"] for path in CARDS), baseline_home
 
 
+def canonical_binding(binding):
+    require(isinstance(binding, dict), "Invalid Worker binding")
+    if binding.get("type") != "d1":
+        return binding
+    base = {"name", "type"}
+    keys = set(binding) - base
+    require(base <= set(binding) and keys in ({"id"}, {"database_id"}, {"id", "database_id"}),
+            "DB binding not as expected")
+    ids = [binding[k] for k in keys]
+    require(all(isinstance(v, str) and re.fullmatch(
+        r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", v) for v in ids)
+        and len(set(v.lower() for v in ids)) == 1, "DB binding not as expected")
+    return {"name": binding["name"], "type": "d1", "database_id": ids[0].lower()}
+
+
 def settings_for_upload(settings, expected_digest):
     require(SHA.fullmatch(expected_digest or ""), "Preview settings fingerprint has not been approved")
     require(isinstance(settings, dict) and set(settings) <= RUNTIME_FIELDS | OBSERVATIONAL_FIELDS | {"bindings"},
@@ -220,9 +235,8 @@ def settings_for_upload(settings, expected_digest):
     require(len(by_name) == len(bindings) and set(by_name) == {"ASSETS", "DB", "MEDIA"} | SECRET_NAMES,
             "Unexpected, missing, or duplicate preview bindings")
     require(by_name["ASSETS"] == {"name": "ASSETS", "type": "assets"}, "ASSETS binding not as expected")
-    db = by_name["DB"]
-    require(set(db) == {"name", "type", "id"} and db["type"] == "d1" and
-            re.fullmatch(r"[0-9a-fA-F-]{36}", db["id"]), "DB binding not as expected")
+    require(by_name["DB"].get("type") == "d1", "DB binding not as expected")
+    db = canonical_binding(by_name["DB"])
     media = by_name["MEDIA"]
     require(set(media) == {"name", "type", "bucket_name"} and media["type"] == "r2_bucket" and
             media["bucket_name"] == VARIANTS, "MEDIA is not the existing preview variants binding")

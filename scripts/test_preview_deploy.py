@@ -42,6 +42,31 @@ def reply(result):
     return json_bytes({"success": True, "result": result}), "application/json"
 
 
+class D1SchemaTests(unittest.TestCase):
+    def test_old_new_and_consistent_dual_spelling_preserve_database(self):
+        db = FIXTURE["bindings"][2]
+        target = db["id"]
+        for fields in ({"id": target}, {"database_id": target},
+                       {"id": target.upper(), "database_id": target}):
+            with self.subTest(fields=fields):
+                settings = copy.deepcopy(FIXTURE)
+                settings["bindings"][2] = {"name": "DB", "type": "d1", **fields}
+                metadata = settings_for_upload(settings, digest(settings))
+                self.assertIn({"name": "DB", "type": "d1", "database_id": target},
+                              metadata["bindings"])
+
+    def test_bad_or_ambiguous_binding_is_rejected_even_with_a_fingerprint(self):
+        target = FIXTURE["bindings"][2]["id"]
+        for fields in ({}, {"database_id": "-" * 36},
+                       {"id": target, "database_id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"},
+                       {"id": target, "database_id": None}, {"id": target, "unknown": True}):
+            with self.subTest(fields=fields):
+                settings = copy.deepcopy(FIXTURE)
+                settings["bindings"][2] = {"name": "DB", "type": "d1", **fields}
+                with self.assertRaisesRegex(Blocked, "DB binding"):
+                    settings_for_upload(settings, digest(settings))
+
+
 class Mock:
     def __init__(self):
         self.calls, self.updates = [], []
@@ -156,7 +181,7 @@ class PreviewDeployTests(unittest.TestCase):
         body = mock.updates[0]
         self.assertIn(b'"jwt":"' + DONE.encode() + b'"', body)
         self.assertIn(b'"bucket_name":"home-art-studio-variants"', body)
-        self.assertIn(b'"id":"01234567-0123-4123-8123-0123456789ab"', body)
+        self.assertIn(b'"database_id":"01234567-0123-4123-8123-0123456789ab"', body)
         self.assertIn(b'"keep_bindings":["secret_text"]', body)
         self.assertIn(b'"compatibility_flags":["nodejs_compat"]', body)
         self.assertNotIn(b'FEEDBACK_', body)

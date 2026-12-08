@@ -17,7 +17,7 @@ from urllib.request import Request, build_opener
 
 from preview_deploy import (PREVIEW, KNOWN_MIME, BINARY_PATHS, OBSERVATIONAL_FIELDS, NoRedirect, PageMetadata,
                             Blocked, Cloudflare, asset_routing, git, json_bytes, multipart,
-                            require, require_preview_url, settings_for_upload, unique_json)
+                            canonical_binding, require, require_preview_url, settings_for_upload, unique_json)
 
 BASE = "53d231721b60703c688313181ea7a3fdcf2e07e1"
 TREE = "22834772d20c597e1d2c864645a171415af36374"
@@ -154,7 +154,8 @@ class Versions(Cloudflare):
         doc = self.json("GET", self.worker + "/versions/" + v)
         bindings = doc.get("resources", {}).get("bindings")
         require(doc.get("id") == v and isinstance(bindings, list) and
-                sorted((json_bytes(b) for b in bindings)) == sorted((json_bytes(b) for b in expected)),
+                sorted(json_bytes(canonical_binding(b)) for b in bindings) ==
+                sorted(json_bytes(canonical_binding(b)) for b in expected),
                 "The inactive version's bindings cannot be verified; no activation")
 
     def activate(self, v):
