@@ -1,11 +1,12 @@
 """Offline first-upgrade tests with no GitHub or Cloudflare writes."""
+import copy
 import hashlib
 import subprocess
 import unittest
 
 from preview_deploy import Blocked, json_bytes
 from test_preview_deploy import FIXTURE, ASSET_CONFIG
-from preview_worker_upgrade import (ALIAS, PREVIEW, PROD, READY, FETCH_START, FETCH_END, LEGACY, deploy,
+from preview_worker_upgrade import (ALIAS, PREVIEW, PROD, READY, FETCH_START, FETCH_END, LEGACY, Versions, deploy,
                                     rollback_module)
 
 STOCK = b"export default {\n" + FETCH_START + b' return new Response("OLD IMAGE");\n  },\n' + FETCH_END + b' return;\n  }\n};'
@@ -15,6 +16,21 @@ HASH = hashlib.sha256(JPEG).hexdigest()
 SETTINGS = hashlib.sha256(json_bytes(FIXTURE)).hexdigest()
 H, W = "/preview-share/v1/home-card.jpg", "/preview-share/v1/wechat-card.jpg"
 PAYLOAD = {}, {}, HOME, STOCK, CANDIDATE, {"home": (H, HASH), "wechat": (W, HASH)}, BASE
+
+
+class VersionBindingTests(unittest.TestCase):
+    def test_d1_aliases_match_but_a_different_database_blocks_activation(self):
+        version = "00000000-0000-4000-8000-000000000000"
+        instance = Versions.__new__(Versions)
+        instance.worker = "/fake"
+        actual = copy.deepcopy(FIXTURE["bindings"])
+        db = actual[2]
+        db["database_id"] = db.pop("id")
+        instance.json = lambda method, url: {"id": version, "resources": {"bindings": actual}}
+        instance.verify_bindings(version, FIXTURE["bindings"])
+        db["database_id"] = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+        with self.assertRaisesRegex(Blocked, "no activation"):
+            instance.verify_bindings(version, FIXTURE["bindings"])
 
 
 class Fake:
