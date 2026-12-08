@@ -1,6 +1,12 @@
 name: First studio preview Worker upgrade (manual)
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/deploy-preview.yml'
+      - 'scripts/preview_worker_upgrade.py'
+      - 'scripts/preview_deploy.py'
   workflow_dispatch:
     inputs:
       action:
@@ -24,8 +30,23 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  public-preflight:
     if: github.repository == 'huwangtao123/home-art-studio-ai' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out trusted release workflow
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Verify both public preview hosts without Cloudflare credentials
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 https://github.com/huwangtao123/home-art-studio-ai.git 53d231721b60703c688313181ea7a3fdcf2e07e1
+          python3 scripts/preview_worker_upgrade.py . --public-check
+  deploy:
+    needs: public-preflight
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'huwangtao123/home-art-studio-ai' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     environment:

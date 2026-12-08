@@ -3,11 +3,13 @@ import copy
 import hashlib
 import subprocess
 import unittest
+from unittest.mock import patch
+from unittest.mock import MagicMock
 
 from preview_deploy import Blocked, json_bytes
 from test_preview_deploy import FIXTURE, ASSET_CONFIG
 from preview_worker_upgrade import (ALIAS, PREVIEW, PROD, READY, FETCH_START, FETCH_END, LEGACY, Versions, deploy,
-                                    rollback_module)
+                                    rollback_module, verify_preview_baseline, probe, homepage_matches)
 
 STOCK = b"export default {\n" + FETCH_START + b' return new Response("OLD IMAGE");\n  },\n' + FETCH_END + b' return;\n  }\n};'
 HOME, BASE, JPEG = b"new preview", b"old preview", b"fake JPEG"
@@ -16,6 +18,46 @@ HASH = hashlib.sha256(JPEG).hexdigest()
 SETTINGS = hashlib.sha256(json_bytes(FIXTURE)).hexdigest()
 H, W = "/preview-share/v1/home-card.jpg", "/preview-share/v1/wechat-card.jpg"
 PAYLOAD = {}, {}, HOME, STOCK, CANDIDATE, {"home": (H, HASH), "wechat": (W, HASH)}, BASE
+
+
+class PublicBaselineTests(unittest.TestCase):
+    def test_rejects_both_http_denial_and_different_html_at_same_time(self):
+        replies = iter([(403, {}, b"error code: 1010\n"), (200, {}, b"different HTML")])
+        with self.assertRaisesRegex(Blocked, r"preview.itsastudio.org: HTTP 403 .*1010.*alias: homepage bytes differ"):
+            verify_preview_baseline(b"expected", lambda url: next(replies))
+
+    def test_exact_both_hosts(self):
+        called = []
+        def respond(url):
+            called.append(url)
+            return 200, {}, b"expected"
+        verify_preview_baseline(b"expected", respond)
+        self.assertEqual(called, [PREVIEW + "/", ALIAS + "/"])
+
+    def test_only_exact_single_observed_beacon_on_custom_host_is_accepted(self):
+        before, end = b"<body>approved\n", b"</body>\n</html>\n"
+        expected = before + end
+        tag = (b'<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/v'
+               + b"a" * 40 + b'" integrity="sha512-' + b"a" * 86 + b'==" '
+               + b"data-cf-beacon='" + b'{"version":"2024.11.0","token":"' + b"0" * 32
+               + b'","r":1,"spa":2}' + b"' crossorigin=\"anonymous\"></script>\n")
+        self.assertTrue(homepage_matches(PREVIEW, before + tag + end, expected))
+        self.assertFalse(homepage_matches(ALIAS, before + tag + end, expected))
+        for changed in (before + tag * 2 + end, before + b"<script>alert(1)</script>" + tag + end,
+                        tag + before + end, b"<body>stale\n" + tag + end,
+                        before + tag.replace(b"cloudflareinsights.com", b"other.example") + end,
+                        before + tag.replace(b'></script>', b'>1</script>') + end):
+            self.assertFalse(homepage_matches(PREVIEW, changed, expected))
+
+    def test_public_probe_identifies_actual_application(self):
+        with patch("preview_worker_upgrade.build_opener") as maker:
+            response = MagicMock(code=200, headers={})
+            response.read.return_value = b"expected"
+            maker.return_value.open.return_value = response
+            probe(PREVIEW + "/")
+            req = maker.return_value.open.call_args.args[0]
+            self.assertEqual(req.get_header("User-agent"), "ItsAStudio-Preview-Release-Check/1.0")
+            self.assertNotIn("Authorization", req.headers)
 
 
 class VersionBindingTests(unittest.TestCase):
