@@ -1,3 +1,4 @@
+# One-shot read-only observation; no credentials.
 name: One-shot public preview HTTP diagnosis
 on:
   push:
