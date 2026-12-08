@@ -128,13 +128,20 @@ footer p{max-width:40rem;margin:.4rem auto}
 .ages h4{font-family:var(--serif);font-weight:400;font-size:1.35rem;margin:0 0 .3rem}
 .ages p{margin:0;font-size:1rem}
 .studio-extra{font-size:1.05rem;max-width:38rem}
-.enroll{display:grid;grid-template-columns:140px 1fr;gap:1.25rem 1.75rem;align-items:center;margin-top:2.5rem;padding-top:2rem;border-top:1px solid var(--rule)}
-.qr{width:140px;height:140px;object-fit:cover;background:#fff;border:1px solid var(--rule)}
-.enroll-label{font-family:var(--serif);font-size:clamp(1.6rem,4vw,2.2rem);margin:0 0 .4rem;line-height:1.1}
-.enroll .muted{color:var(--mute);font-size:.92rem}
-@media (max-width:520px){
-  .enroll{grid-template-columns:1fr}
-  .qr{width:160px;height:160px}
+.enroll{display:grid;grid-template-columns:184px minmax(0,1fr);gap:1.25rem 1.75rem;align-items:start;margin-top:2.5rem;padding-top:2rem;border-top:1px solid var(--rule);scroll-margin-top:6rem}
+.enroll-copy{grid-column:2;grid-row:1}
+.enroll-qr{grid-column:1;grid-row:1}
+.enroll .qr{width:184px;height:auto;background:#fff;border:1px solid var(--rule)}
+.enroll-qr-link{display:inline-flex;align-items:center;min-height:44px;max-width:100%;padding:.375rem .75rem;margin-top:.625rem;border:1px solid currentColor;border-radius:8px;font-size:.9rem}
+.enroll-qr-link:focus{outline:3px solid var(--accent);outline-offset:3px}
+.enroll-label{font-family:var(--serif);font-size:clamp(1.6rem,4vw,2.2rem);font-weight:400;margin:0;line-height:1.1}
+.enroll-steps{padding-inline-start:1.25rem;margin:.65rem 0;font-size:.95rem}
+.enroll-steps li+li{margin-top:.4rem}
+.enroll .muted{color:var(--mute);font-size:.92rem;margin:0}
+@media (max-width:620px){
+  .enroll{grid-template-columns:minmax(0,1fr);scroll-margin-top:7rem}
+  .enroll-copy,.enroll-qr{grid-column:1;grid-row:auto}
+  .enroll .qr{width:220px}
 }
 
 [data-lang="zh"] .kicker,[data-lang="zh"] .studio-where,[data-lang="zh"] .mast nav a,[data-lang="zh"] .lang-toggle,[data-lang="zh"] .btn-solid,[data-lang="zh"] .btn-text{letter-spacing:.04em;text-transform:none}
