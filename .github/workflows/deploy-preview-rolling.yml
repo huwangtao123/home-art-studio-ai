@@ -1,4 +1,4 @@
-name: Refresh studio preview (manual, static only)
+name: Refresh studio preview (manual, homepage and game)
 
 on:
   workflow_dispatch:
@@ -65,7 +65,7 @@ jobs:
           path: candidate
           fetch-depth: 0
           persist-credentials: false
-      - name: Check static-only diff before running the unchanged build
+      - name: Check the reviewed homepage, game, template and design-document paths
         env:
           SOURCE: ${{ inputs.source_sha }}
           BASE: ${{ inputs.baseline_sha }}
@@ -92,6 +92,10 @@ jobs:
             "$py" scripts/test_consent_build.py
             node scripts/test_worker_media.mjs
             node scripts/test_preview_share.mjs
+            if [[ -f site/game/story.js ]]; then
+              node --check site/game/story.js
+              node --check scripts/test_story_game.mjs
+            fi
             git diff --exit-code
           )
           digest="$(python3 trusted/scripts/preview_rolling_release.py prepare candidate --baseline "$BASE" --candidate "$SOURCE" --module candidate/preview-share-worker/worker.js)"

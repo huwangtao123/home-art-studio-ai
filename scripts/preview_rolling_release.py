@@ -6,6 +6,7 @@ The live module is reused byte-for-byte and only the reviewed static Assets chan
 import argparse
 import base64
 from hashlib import sha256
+from html.parser import HTMLParser
 import json
 import os
 from pathlib import Path
@@ -13,6 +14,7 @@ import re
 import sys
 from time import sleep
 from urllib.error import HTTPError, URLError
+from urllib.parse import urljoin, urlsplit
 from urllib.request import Request, build_opener
 
 from preview_deploy import (BINARY_PATHS, Blocked, KNOWN_MIME, NoRedirect, PageMetadata, PREVIEW,
@@ -22,7 +24,19 @@ from preview_worker_upgrade import ALIAS, CARD, LEGACY, MARKER, VERSION, Version
 FIRST_SAFE = "4a071186b91f9ae67577813175dc2830d6506fe4"
 SHA1 = re.compile(r"[0-9a-f]{40}\Z")
 SHA256 = re.compile(r"[0-9a-f]{64}\Z")
-ALLOWED = frozenset({"site/index.html", "site/style.css", "docs/CONTEXT.md"})
+GAME_HTML = "site/game/index.html"
+GAME_RUNTIME = frozenset({GAME_HTML, "site/game/story.css", "site/game/story.js"})
+SITE_ALLOWED = frozenset({"site/index.html", "site/style.css"}) | GAME_RUNTIME
+GAME_BUILD = frozenset({"scripts/build_works.py", "scripts/templates/story-game.html",
+                        "scripts/templates/legacy-game.html", "scripts/test_story_game.mjs"})
+DESIGN_DOC = re.compile(r"docs/design-system/(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+\.(?:md|css|html|svg)\Z")
+DOCS_ALLOWED = frozenset({"DESIGN.md", "docs/CONTEXT.md", "docs/DESIGN-SYSTEM.md"})
+GAME_PROBES = ("/game/", "/game/story.css", "/game/story.js")
+GAME_TITLE_FIELDS = {"og:title", "twitter:title"}
+GAME_DESCRIPTIONS = {"description", "og:description", "twitter:description"}
+APPROVED_GAME_DESCRIPTION = "Make a tiny animated film in three taps. No sign-up or uploads."
+GAME_ACTIVE_NETWORK = re.compile(r"\b(?:fetch\s*\(|XMLHttpRequest\b|WebSocket\b|EventSource\b|sendBeacon\s*\(|import\s*\()", re.I)
+GAME_NETWORK_LITERAL = re.compile(r"""(?:https?:[\s]*//|(?:^|[\s"'`(,=])//[A-Za-z0-9])""", re.I)
 HOSTS = (PREVIEW, ALIAS)
 REPO = "huwangtao123/home-art-studio-ai"
 BRANCH = "feat/r2-d1-mobile-wechat"
@@ -64,6 +78,104 @@ def verify_pr(number, candidate, token=None):
     approved_pr(doc, number, candidate)
 
 
+def validate_paths(paths, publishing):
+    require(all(path in SITE_ALLOWED | DOCS_ALLOWED | GAME_BUILD or DESIGN_DOC.fullmatch(path)
+                for path in paths),
+            "Static refresh only allows reviewed homepage, game, and design documentation paths")
+    if publishing:
+        require(paths & SITE_ALLOWED, "No static changes to publish")
+
+
+class GameMarkup(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.metadata = {}
+        self.script_sources = set()
+        self.stylesheets = set()
+        self.inline_scripts = []
+        self.inside_inline_script = False
+
+    def handle_starttag(self, tag, items):
+        attrs = dict(items)
+        require(tag not in {"base", "iframe", "embed", "object"} and "srcdoc" not in attrs,
+                "Game HTML may not include external embedding or a base URL override")
+        if tag == "meta" and (attrs.get("name") or attrs.get("property")):
+            key = (attrs.get("name") or attrs.get("property")).lower()
+            require(key not in self.metadata, "Game HTML has duplicate metadata")
+            self.metadata[key] = attrs.get("content")
+        if tag == "meta":
+            require((attrs.get("http-equiv") or "").lower() != "refresh", "Game HTML may not redirect")
+        for key, value in items:
+            if key in {"src", "href", "srcset", "action", "poster", "formaction", "ping", "xlink:href"} and value:
+                for part in (re.split(r"[\s,]+", value) if key == "srcset" else [value]):
+                    if part and key == "srcset" and re.fullmatch(r"\d+(?:\.\d+)?[wx]", part):
+                        continue
+                    if not part:
+                        continue
+                    if tag == "link" and key == "href" and "canonical" in (attrs.get("rel") or "").lower().split():
+                        require(part == PREVIEW + "/game/", "Game canonical URL is not the fixed preview URL")
+                    else:
+                        ref = urlsplit(part)
+                        require(not ref.scheme and not ref.netloc and not part.lstrip().startswith("//") and
+                                not any(char in part for char in "\\%"),
+                                "Game external, encoded or non-local resource reference")
+                        target = urlsplit(urljoin(PREVIEW + "/game/", part)).path.lower()
+                        require(not target.startswith(("/originals/", "/content/", "/api/")) and "-source." not in target,
+                                "Game may not link privacy-sensitive or API resources")
+                        if tag == "script" and key == "src":
+                            self.script_sources.add(target)
+                        if tag == "link" and key == "href" and "stylesheet" in (attrs.get("rel") or "").lower().split():
+                            self.stylesheets.add(target)
+        if attrs.get("style"):
+            no_game_network(attrs["style"])
+        if tag == "script":
+            self.inside_inline_script = not attrs.get("src")
+        elif tag == "style":
+            self.inside_inline_script = True
+
+    def handle_endtag(self, tag):
+        if tag in {"script", "style"}:
+            self.inside_inline_script = False
+
+    def handle_data(self, data):
+        if self.inside_inline_script:
+            self.inline_scripts.append(data)
+
+
+def no_game_network(source):
+    source = source.replace("http://www.w3.org/2000/svg", "")
+    require(not GAME_NETWORK_LITERAL.search(source) and not GAME_ACTIVE_NETWORK.search(source) and
+            not re.search(r"(?:@import\b|\bdata:)", source, re.I),
+            "Game runtime includes an external resource or direct network primitive")
+
+
+def validate_game(current, previous, game_files):
+    before, after = GameMarkup(), GameMarkup()
+    before.feed(previous.decode())
+    after.feed(current.decode())
+    mutable = GAME_TITLE_FIELDS | GAME_DESCRIPTIONS
+    require({k: v for k, v in before.metadata.items() if k not in mutable} ==
+            {k: v for k, v in after.metadata.items() if k not in mutable},
+            "Game privacy/metadata changed outside the approved title and descriptions")
+    require(set(before.metadata) == set(after.metadata), "Game metadata keys changed unexpectedly")
+    for f in GAME_DESCRIPTIONS:
+        if after.metadata.get(f) != before.metadata.get(f):
+            require(after.metadata.get(f) == APPROVED_GAME_DESCRIPTION, "Game description is not the approved copy")
+    if game_files:
+        require(set(game_files) == {"/game/story.css", "/game/story.js"} and
+                "/game/story.css" in after.stylesheets and "/game/story.js" in after.script_sources,
+                "Game must reference exactly the approved pair of story CSS and JavaScript resources")
+        for raw in game_files.values():
+            no_game_network(raw.decode())
+    for inline in after.inline_scripts:
+        no_game_network(inline)
+
+
+def game_probes(contents):
+    require("/game/" in contents, "Game HTML is missing")
+    return {p: (contents[p] if p == "/game/" else sha256(contents[p]).hexdigest()) if p in contents else None
+            for p in GAME_PROBES}
+
 def collect(root, baseline, candidate):
     require(SHA1.fullmatch(baseline or "") and SHA1.fullmatch(candidate or "") and baseline != candidate,
             "A distinct exact baseline and candidate commit are required")
@@ -75,16 +187,20 @@ def collect(root, baseline, candidate):
             "Candidate checkout is dirty")
     for left, right, publishing in ((FIRST_SAFE, baseline, False), (baseline, candidate, True)):
         paths = set(git(root, "diff", "--no-renames", "--name-only", "-z", left, right).decode().split("\0")[:-1])
-        require(paths <= ALLOWED, "This refresh only allows reviewed homepage HTML, CSS, and context notes")
+        validate_paths(paths, publishing)
         if publishing:
-            require(paths & {"site/index.html", "site/style.css"}, "No static changes to publish")
+            for path in paths & GAME_BUILD:
+                record = git(root, "ls-tree", "HEAD", "--", path)
+                require(record.startswith(b"100644 blob ") and record.count(b"\n") == 1,
+                        "A reviewed build/test input is deleted, executable or not a regular file")
     config = unique_json(git(root, "show", "HEAD:site.config.json"))
     require(config.get("SITE_URL") == PREVIEW and config.get("NOINDEX") is True,
             "Candidate config is not noindex preview")
     module_source = git(root, "show", "HEAD:src/worker.js")
     grants = {s["code"] for s in unique_json(git(root, "show", "HEAD:content/catalog.json"))["students"]
               if s.get("consent_status") == "granted"}
-    manifest, blobs, home, probes = {}, {}, None, {}
+    manifest, blobs, home, probes, game_files = {}, {}, None, {}, {}
+    baseline_paths = set(git(root, "ls-tree", "-rz", "--name-only", baseline, "site/game").decode().split("\0")[:-1])
     pages = []
     for entry in git(root, "ls-tree", "-rz", "HEAD", "site").split(b"\0")[:-1]:
         meta, name = entry.split(b"\t", 1)
@@ -102,6 +218,8 @@ def collect(root, baseline, candidate):
         raw = git(root, "cat-file", "blob", blob)
         if path in STATIC_PROBES:
             probes[path] = sha256(raw).hexdigest()
+        if name in GAME_RUNTIME:
+            game_files["/game/" if name == GAME_HTML else path] = raw
         require(len(raw) <= 2 * 1024 * 1024, "Static asset exceeds size limit")
         if path == "/index.html":
             home = raw
@@ -117,6 +235,11 @@ def collect(root, baseline, candidate):
     pages.append(("/index.html", old_home))
     require(set(probes) == set(STATIC_PROBES), "Required stylesheet or existing QR is absent")
     old_probes = {p: sha256(git(root, "show", f"{baseline}:site{p}")).hexdigest() for p in STATIC_PROBES}
+    old_game = {"/game/" if p == GAME_HTML else p.removeprefix("site"): git(root, "show", f"{baseline}:{p}")
+                for p in GAME_RUNTIME if p in baseline_paths}
+    probes.update(game_probes(game_files))
+    old_probes.update(game_probes(old_game))
+    validate_game(game_files["/game/"], old_game["/game/"], {p: v for p, v in game_files.items() if p != "/game/"})
     return manifest, blobs, module_source, grants, home, old_home, pages, probes, old_probes
 
 
@@ -174,9 +297,19 @@ def verify_release(expected_home, cards, probes, prober):
                 "A preview homepage does not match the expected exact build")
         for path, digest in probes.items():
             status, headers, content = prober(host + path)
-            require(status == 200 and headers.get("content-type", "").split(";")[0] ==
-                    KNOWN_MIME[Path(path).suffix].split(";")[0] and sha256(content).hexdigest() == digest,
-                    "Preview stylesheet or existing same-origin QR did not match reviewed bytes")
+            ct = headers.get("content-type", "").split(";")[0]
+            if digest is None:
+                require(status == 404, "Unexpected story asset outside the reviewed version")
+            elif isinstance(digest, bytes):
+                require(status == 200 and ct == "text/html" and homepage_matches(host, content, digest),
+                        "Preview game HTML does not match exact reviewed bytes")
+            else:
+                suffix = Path(path).suffix
+                types = {KNOWN_MIME[suffix].split(";")[0]}
+                if suffix == ".js":
+                    types.add("application/javascript")
+                require(status == 200 and ct in types and sha256(content).hexdigest() == digest,
+                        "Preview stylesheet, game asset or QR did not match reviewed bytes")
         for path, digest in cards.values():
             status, headers, content = prober(host + path)
             require(status == 200 and headers.get("content-type", "").split(";")[0] == "image/jpeg" and
