@@ -28,6 +28,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: studio-preview-worker
@@ -52,6 +53,7 @@ jobs:
           SOURCE: ${{ inputs.source_sha }}
           BASE: ${{ inputs.baseline_sha }}
           PR: ${{ inputs.pull_request }}
+          STUDIO_GITHUB_PR_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           [[ "$SOURCE" =~ ^[a-f0-9]{40}$ && "$BASE" =~ ^[a-f0-9]{40}$ ]]
@@ -116,6 +118,7 @@ jobs:
           SOURCE: ${{ inputs.source_sha }}
           BASE: ${{ inputs.baseline_sha }}
           PR: ${{ inputs.pull_request }}
+          STUDIO_GITHUB_PR_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.baseline_version }}
         run: |
           set -euo pipefail
@@ -134,6 +137,7 @@ jobs:
           SOURCE: ${{ inputs.source_sha }}
           BASE: ${{ inputs.baseline_sha }}
           PR: ${{ inputs.pull_request }}
+          STUDIO_GITHUB_PR_TOKEN: ${{ github.token }}
           CF_ACCOUNT_ID: ${{ secrets.STUDIO_PREVIEW_ACCOUNT_ID }}
           CF_WORKERS_TOKEN: ${{ secrets.STUDIO_PREVIEW_WORKERS_TOKEN }}
           CF_PREVIEW_SETTINGS_SHA256: ${{ vars.STUDIO_PREVIEW_SETTINGS_SHA256 }}

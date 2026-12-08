@@ -12,6 +12,7 @@ from pathlib import Path
 import re
 import sys
 from time import sleep
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, build_opener
 
 from preview_deploy import (BINARY_PATHS, Blocked, KNOWN_MIME, NoRedirect, PageMetadata, PREVIEW,
@@ -37,16 +38,31 @@ def approved_pr(raw, number, candidate):
             "Expected an open same-repository PR into the fixed preview branch at the reviewed exact SHA")
 
 
-def verify_pr(number, candidate):
+def verify_pr(number, candidate, token=None):
     require(re.fullmatch(r"[1-9][0-9]{0,8}", number or "") and SHA1.fullmatch(candidate or ""),
             "Specify the positive numeric pull request ID and exact 40-character commit SHA")
     url = f"https://api.github.com/repos/{REPO}/pulls/{number}"
-    request = Request(url, headers={"Accept": "application/vnd.github+json",
-                                    "User-Agent": "ItsAStudio-Preview-Release-Check/1.0"})
-    with build_opener(NoRedirect()).open(request, timeout=20) as response:
-        body = response.read(1024 * 1024 + 1)
+    headers = {"Accept": "application/vnd.github+json",
+               "User-Agent": "ItsAStudio-Preview-Release-Check/1.0"}
+    if token:
+        headers["Authorization"] = "Bearer " + token
+    request = Request(url, headers=headers)
+    try:
+        with build_opener(NoRedirect()).open(request, timeout=20) as response:
+            body = response.read(1024 * 1024 + 1)
+    except HTTPError as exc:
+        # Never print response content, request headers, or credentials.
+        detail = " (GitHub API rate limit)" if exc.code in (403, 429) and exc.headers.get("X-RateLimit-Remaining") == "0" else ""
+        raise Blocked(f"GitHub pull request verification returned HTTP {exc.code}{detail}") from None
+    except (URLError, TimeoutError):
+        raise Blocked("GitHub pull request verification could not connect") from None
     require(len(body) <= 1024 * 1024, "GitHub PR response exceeded verification limit")
-    approved_pr(unique_json(body), number, candidate)
+    try:
+        doc = unique_json(body)
+    except (ValueError, UnicodeError):
+        raise Blocked("GitHub pull request verification returned invalid JSON") from None
+    approved_pr(doc, number, candidate)
+
 
 def collect(root, baseline, candidate):
     require(SHA1.fullmatch(baseline or "") and SHA1.fullmatch(candidate or "") and baseline != candidate,
@@ -248,7 +264,7 @@ def main():
     args = p.parse_args()
     try:
         if args.mode == "check-pr":
-            verify_pr(args.pr, args.candidate)
+            verify_pr(args.pr, args.candidate, os.environ.get("STUDIO_GITHUB_PR_TOKEN"))
             print("Open same-repository PR matches the exact reviewed preview candidate.")
             return 0
         payload = collect(args.checkout, args.baseline, args.candidate)

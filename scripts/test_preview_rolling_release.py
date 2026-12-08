@@ -3,10 +3,13 @@ import base64
 import copy
 from hashlib import sha256
 import json
+from io import BytesIO
+from unittest.mock import patch
+from urllib.error import HTTPError
 import unittest
 
 from preview_deploy import Blocked, PREVIEW, json_bytes
-from preview_rolling_release import BRANCH, MARKER, REPO, approved_pr, cards_for, publish
+from preview_rolling_release import BRANCH, MARKER, REPO, approved_pr, cards_for, publish, verify_pr
 from test_preview_deploy import FIXTURE
 
 OLD = "268246ce-1111-4111-8111-111111111111"
@@ -191,6 +194,26 @@ class Rolling(unittest.TestCase):
             self.run_publish(fake)
         self.assertEqual(fake.deployments, [NEW])
         self.assertEqual(fake.current, OTHER)
+
+
+class TestGitHubPRRead(unittest.TestCase):
+    def test_authenticated_read_stays_scoped_to_exact_github_pr(self):
+        sha = "a" * 40
+        doc = {"number": 14, "state": "open", "base": {"ref": BRANCH, "repo": {"full_name": REPO}},
+               "head": {"sha": sha, "repo": {"full_name": REPO}}}
+        with patch("preview_rolling_release.build_opener") as make:
+            make.return_value.open.return_value = BytesIO(json.dumps(doc).encode())
+            verify_pr("14", sha, "fake-job-token")
+            request = make.return_value.open.call_args.args[0]
+            self.assertEqual(request.full_url, f"https://api.github.com/repos/{REPO}/pulls/14")
+            self.assertEqual(request.get_header("Authorization"), "Bearer fake-job-token")
+
+    def test_api_limit_is_visible_without_response_body_or_token(self):
+        with patch("preview_rolling_release.build_opener") as make:
+            make.return_value.open.side_effect = HTTPError("https://api.github.com/", 403, "hidden",
+                {"X-RateLimit-Remaining": "0"}, BytesIO(b"do not display this"))
+            with self.assertRaisesRegex(Blocked, r"HTTP 403 \(GitHub API rate limit\)$"):
+                verify_pr("14", "a" * 40, "fake-job-token")
 
 
 if __name__ == "__main__":
