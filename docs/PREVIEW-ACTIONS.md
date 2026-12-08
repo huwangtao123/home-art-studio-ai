@@ -24,3 +24,10 @@ Run [#1](https://github.com/huwangtao123/home-art-studio-ai/actions/runs/4799765
 The configured account token is scoped to the existing preview Worker only (Individual Workers Editor). Do not switch to an account-wide token if a later endpoint rejects this scope.
 
 Readiness run [#2](https://github.com/huwangtao123/home-art-studio-ai/actions/runs/48000787839) passed D1 validation and stopped at the HTTP baseline. Isolated Actions diagnostics found HTTP 403 on both preview hosts with the default Python client. Cloudflare [documents error 1010](https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1010/) for this client and recommends an application-identifying User-Agent. The checker sends its own identity, never impersonates a browser, does not change Cloudflare security settings, and still requires exact homepage bytes after accounting for at most one strictly recognized Cloudflare Web Analytics tag at the end of HTML on the custom preview hostname. Cloudflare inserted this tag on the custom hostname; its Worker alias still requires an exact byte match. Unknown scripts, stale pages, and all other edits still fail. Retire the first-upgrade baseline check after completing the initial migration; it is not a rolling release gate. The public job reports failures per host and runs before any protected approval. No automatic publish is enabled.
+
+### Rolling workflow PR metadata
+The rolling workflow checks the exact open PR head using the job's short-lived
+GitHub token with read-only pull request permission. A PR-endpoint failure stops
+before upload or activation, and logs only the HTTP code or connection class,
+never response bodies or credentials. This change does not alter deployment
+approval or grant any new Cloudflare permission.
