@@ -36,7 +36,9 @@ r = await call("/media/works/a-640.jpg", { headers: { "If-None-Match": etag } })
 r = await call("/media/works/a-640.jpg", { headers: { Range: "bytes=10-19" } });
 assert.equal(r.status, 206); assert.equal(r.headers.get("content-range"), "bytes 10-19/100");
 r = await call("/media/works/a-640.jpg", { method: "HEAD" }); assert.equal(r.status, 200); assert.equal(r.headers.get("content-length"), "100");
-r = await call("/media/og/home.jpg"); assert.equal(r.status, 200); // ungated
+r = await call("/media/og/home.jpg"); assert.equal(r.status, 404); // legacy preview collage is blocked
+r = await worker.default.fetch(new Request("https://itsastudio.org/media/og/home.jpg"), env);
+assert.equal(r.status, 200, "production legacy route is unchanged");
 r = await call("/media/ai/clip.mp4"); assert.equal(r.headers.get("content-type"), "video/mp4");
 for (const bad of ["/media/orphan.jpg", "/media/_index.json", "/media/originals/x.jpg", "/media/works/../_index.json", "/media/works/nope.jpg"]) {
   r = await call(bad); assert.equal(r.status, 404, bad);
@@ -45,12 +47,12 @@ r = await call("/media/works/a-640.jpg", { method: "POST" }); assert.equal(r.sta
 r = await call("/media/works/a-640.jpg", {}, { ...env, MEDIA: undefined }); assert.equal(r.status, 404);
 r = await call("/assets/works/purple-cat-on-turquoise-source.jpg"); assert.equal(r.status, 404);
 
-// Consent withdrawn in D1: gated keys 404 once the 60 s cache expires; ungated keys stay up.
+// Consent withdrawn in D1: gated keys 404 once the 60 s cache expires; legacy preview collage stays blocked.
 granted = ["S02", "S10"];
 const realNow = Date.now; Date.now = () => realNow() + 61_000;
 r = await call("/media/works/a-640.jpg"); assert.equal(r.status, 404, "denied S01 must not be served");
 r = await call("/media/works/b-640.jpg"); assert.equal(r.status, 200);
-r = await call("/media/og/home.jpg"); assert.equal(r.status, 200);
+r = await call("/media/og/home.jpg"); assert.equal(r.status, 404);
 // D1 unavailable: gated keys fail closed.
 Date.now = () => realNow() + 130_000;
 r = await call("/media/works/b-640.jpg", {}, { ...env, DB: { prepare: () => { throw new Error("down"); } } }); assert.equal(r.status, 404);
