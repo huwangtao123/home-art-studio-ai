@@ -1,0 +1,42 @@
+/* Opt-in design reference. Not loaded by site/. Design changes start here. */
+.studio-system {
+  --studio-canvas:#f3eee4;
+  --studio-surface:#fffdf8;
+  --studio-text:#1a1612;
+  --studio-text-quiet:#6a645c;
+  --studio-control-border:#6a645c;
+  --studio-focus:#1557d4;
+  --studio-original:#0f6e62;
+  --studio-remix:#1557d4;
+  --studio-danger:#a3361c;
+  --studio-radius-card:.75rem;
+  --studio-radius-control:.5rem;
+  --studio-space-1:.25rem;
+  --studio-space-2:.5rem;
+  --studio-space-3:.75rem;
+  --studio-space-4:1rem;
+  --studio-space-5:1.5rem;
+  --studio-space-6:2rem;
+  --studio-target:44px;
+  --studio-primary-target:48px;
+  --studio-course-peach:#f6e4d5;
+  --studio-course-leaf:#e6f0e6;
+  --studio-course-sky:#e6ebf8;
+  --studio-font-cjk:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;
+  --studio-interaction-time:140ms;
+}
+/* Play/lab only, not a theme for enrollment. */
+.studio-system[data-studio-theme="lab"] {
+  --studio-canvas:#14204a;
+  --studio-surface:#202d5a;
+  --studio-text:#fbf6ea;
+  --studio-text-quiet:#cfd9ff;
+  --studio-control-border:#cfd9ff;
+  --studio-focus:#ffd166;
+  --studio-original:#94e6d5;
+  --studio-remix:#ffd166;
+  --studio-danger:#ffc2a9;
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio-system { --studio-interaction-time:0ms; }
+}
