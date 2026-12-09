@@ -128,13 +128,20 @@ footer p{max-width:40rem;margin:.4rem auto}
 .ages h4{font-family:var(--serif);font-weight:400;font-size:1.35rem;margin:0 0 .3rem}
 .ages p{margin:0;font-size:1rem}
 .studio-extra{font-size:1.05rem;max-width:38rem}
-.enroll{display:grid;grid-template-columns:140px 1fr;gap:1.25rem 1.75rem;align-items:center;margin-top:2.5rem;padding-top:2rem;border-top:1px solid var(--rule)}
-.qr{width:140px;height:140px;object-fit:cover;background:#fff;border:1px solid var(--rule)}
-.enroll-label{font-family:var(--serif);font-size:clamp(1.6rem,4vw,2.2rem);margin:0 0 .4rem;line-height:1.1}
-.enroll .muted{color:var(--mute);font-size:.92rem}
-@media (max-width:520px){
-  .enroll{grid-template-columns:1fr}
-  .qr{width:160px;height:160px}
+.enroll{display:grid;grid-template-columns:184px minmax(0,1fr);gap:1.25rem 1.75rem;align-items:start;margin-top:2.5rem;padding-top:2rem;border-top:1px solid var(--rule);scroll-margin-top:6rem}
+.enroll-copy{grid-column:2;grid-row:1}
+.enroll-qr{grid-column:1;grid-row:1}
+.enroll .qr{width:184px;height:auto;background:#fff;border:1px solid var(--rule)}
+.enroll-qr-link{display:inline-flex;align-items:center;min-height:44px;max-width:100%;padding:.375rem .75rem;margin-top:.625rem;border:1px solid currentColor;border-radius:8px;font-size:.9rem}
+.enroll-qr-link:focus{outline:3px solid var(--accent);outline-offset:3px}
+.enroll-label{font-family:var(--serif);font-size:clamp(1.6rem,4vw,2.2rem);font-weight:400;margin:0;line-height:1.1}
+.enroll-steps{padding-inline-start:1.25rem;margin:.65rem 0;font-size:.95rem}
+.enroll-steps li+li{margin-top:.4rem}
+.enroll .muted{color:var(--mute);font-size:.92rem;margin:0}
+@media (max-width:620px){
+  .enroll{grid-template-columns:minmax(0,1fr);scroll-margin-top:7rem}
+  .enroll-copy,.enroll-qr{grid-column:1;grid-row:auto}
+  .enroll .qr{width:220px}
 }
 
 [data-lang="zh"] .kicker,[data-lang="zh"] .studio-where,[data-lang="zh"] .mast nav a,[data-lang="zh"] .lang-toggle,[data-lang="zh"] .btn-solid,[data-lang="zh"] .btn-text{letter-spacing:.04em;text-transform:none}
@@ -445,3 +452,87 @@ html.no-webgl .hero-poster{display:block;filter:none;opacity:1}
 .catalog-main > p a,.work p a,.work-copy a,.mhero-art figcaption a{display:inline-flex;align-items:center;min-height:44px}
 
 a.back-link,.work-nav a{display:inline-flex;align-items:center;min-height:44px}
+
+/* Home v0.2: the warm gallery theme only. Keep derived art data and contact routes unchanged. */
+.studio-home.studio-system {
+  --studio-canvas:#f3eee4;
+  --studio-surface:#fffdf8;
+  --studio-text:#1a1612;
+  --studio-text-quiet:#6a645c;
+  --studio-control-border:#6a645c;
+  --studio-focus:#1557d4;
+  --studio-radius-card:.75rem;
+  --studio-space-4:1rem;
+  --studio-space-5:1.5rem;
+  --studio-course-peach:#f6e4d5;
+  --studio-course-leaf:#e6f0e6;
+  --studio-course-sky:#e6ebf8;
+  --studio-font-cjk:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;
+  background:var(--studio-canvas);
+  color:var(--studio-text);
+}
+.studio-home:lang(zh) { --serif:var(--studio-font-cjk); --sans:var(--studio-font-cjk); }
+.studio-home .mhero, .studio-home .gallery-wall {
+  background-color:var(--studio-canvas);
+  background-image:repeating-linear-gradient(128deg,rgba(76,53,33,.065) 0,rgba(76,53,33,.065) 1px,transparent 1px,transparent 7px),
+    radial-gradient(ellipse at top right,rgba(255,253,248,.82),transparent 62%);
+}
+.studio-home .mhero {
+  border:1px solid var(--rule);
+  border-radius:var(--studio-radius-card);
+  margin-top:var(--studio-space-4);
+}
+.studio-home .mhero-art { min-width:0; }
+.studio-home .mhero-art .frame { max-width:calc(100% - .65rem); background:var(--studio-surface); }
+.studio-home .mhero-art figcaption {
+  width:fit-content; max-width:100%; margin-left:auto; margin-right:auto; padding:.35rem .7rem;
+  background:var(--studio-surface); color:var(--studio-text-quiet); border:1px solid var(--rule);
+}
+.studio-home .gallery-wall { border-radius:var(--studio-radius-card); border:1px solid var(--rule); }
+.studio-home .gallery-wall .sec-head,
+.studio-home .gallery-wall .work-tile figcaption {
+  padding:.7rem .8rem; background:var(--studio-surface); border-radius:.35rem;
+}
+.studio-home .gallery-wall .work-tile { min-width:0; }
+.studio-home .gallery-wall .work-tile .frame { max-width:100%; }
+.studio-home .course-intro .subhead { margin-bottom:.4rem; }
+.studio-home .course-intro .studio-extra { margin-top:0; }
+.studio-home .course-cards { gap:.8rem; margin-top:var(--studio-space-4); }
+.studio-home .course-cards article {
+  min-width:0; padding:var(--studio-space-4); border:1px solid var(--rule);
+  border-radius:var(--studio-radius-card); background:var(--studio-course-peach); color:var(--studio-text);
+}
+.studio-home .course-cards article:nth-child(2) { background:var(--studio-course-leaf); }
+.studio-home .course-cards article:nth-child(3) { background:var(--studio-course-sky); }
+.studio-home .course-cards h4 { margin-bottom:.35rem; }
+.studio-home .course-cards p { margin:0; color:var(--studio-text); }
+.studio-home .classroom-heading { margin-top:2rem; }
+.studio-home .mhero :focus, .studio-home .gallery-wall :focus, .studio-home #classes :focus {
+  outline:3px solid var(--studio-focus); outline-offset:3px;
+}
+@media (min-width:900px) {
+  .studio-home .mhero { margin-inline:auto; }
+  .studio-home .course-cards article { padding:var(--studio-space-5); }
+}
+@media (max-width:899px) {
+  .studio-home .mhero { margin-inline:.55rem; }
+}
+@media (max-width:22rem) {
+  .studio-home .gallery-wall .works { grid-template-columns:minmax(0,1fr); }
+}
+
+
+/* A small, optional exercise between the course cards and the classroom wall. */
+.studio-home .studio-sketch {
+  margin:2rem 0 2.5rem; padding:1rem 1.25rem 1.25rem;
+  background:var(--studio-surface); border-left:3px solid var(--studio-original);
+  border-radius:0 var(--studio-radius-card) var(--studio-radius-card) 0;
+}
+.studio-home .studio-sketch h3 { margin:0 0 .85rem; }
+.studio-home .studio-sketch ol { margin:0; padding-inline-start:1.3rem; display:grid; gap:.75rem; }
+.studio-home .studio-sketch li::marker { color:var(--studio-original); font-weight:700; }
+.studio-home .studio-sketch li > * { display:block; }
+.studio-home .studio-sketch li span { color:var(--studio-text-quiet); font-size:.95rem; }
+@media (min-width:800px) {
+  .studio-home .studio-sketch ol { grid-template-columns:repeat(3,minmax(0,1fr)); gap:1.75rem; }
+}

@@ -1,81 +1,41 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-Hans">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Find the fish among the lanterns / 灯笼里找小鱼 · It is a studio</title>
-  <meta name="description" content="A little tap game for kids. The hidden fish comes from a student painting; the Lumi remix is labeled AI.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <title>Materials Cabinet / 材料盲盒 · It is a studio</title>
+  <meta name="description" content="Open a material packet, make a paper collage, and save it as a PNG. No sign-up or uploads.">
   <!-- gen:og -->
 <meta name="robots" content="noindex, nofollow">
 <link rel="canonical" href="https://preview.itsastudio.org/game/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="It is a studio · Bothell">
-<meta property="og:title" content="Find the fish among the lanterns / 灯笼里找小鱼 · It is a studio">
-<meta property="og:description" content="A little tap game for kids. The hidden fish comes from a student painting; the Lumi remix is labeled AI.">
+<meta property="og:title" content="Materials Cabinet / 材料盲盒 · It is a studio">
+<meta property="og:description" content="Open a material packet, make a paper collage, and save it as a PNG. No sign-up or uploads.">
 <meta property="og:url" content="https://preview.itsastudio.org/game/">
 <meta property="og:image" content="https://preview.itsastudio.org/preview-share/v1/home-8c52dc4824d1961d8085ecd7c5d13719de75ffe6cc1ea30a465362d55875827f.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="It is a studio · Bothell">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Find the fish among the lanterns / 灯笼里找小鱼 · It is a studio">
-<meta name="twitter:description" content="A little tap game for kids. The hidden fish comes from a student painting; the Lumi remix is labeled AI.">
+<meta name="twitter:title" content="Materials Cabinet / 材料盲盒 · It is a studio">
+<meta name="twitter:description" content="Open a material packet, make a paper collage, and save it as a PNG. No sign-up or uploads.">
 <meta name="twitter:image" content="https://preview.itsastudio.org/preview-share/v1/home-8c52dc4824d1961d8085ecd7c5d13719de75ffe6cc1ea30a465362d55875827f.jpg">
 <meta name="twitter:image:alt" content="It is a studio · Bothell">
 <!-- /gen:og -->
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-  <link rel="icon" href="../favicon.png" type="image/png" sizes="32x32">
-  <link rel="stylesheet" href="../style.css">
-  <link rel="stylesheet" href="game.css">
-  <script>
-    (function () {
-      var l;
-      try { var q = new URLSearchParams(location.search).get("lang"); if (q === "zh" || q === "en") l = q; } catch (e) {}
-      if (!l) { try { l = localStorage.getItem("has-demo-lang"); } catch (e2) {} }
-      if (l !== "zh" && l !== "en") l = ((navigator.language || "").toLowerCase().indexOf("zh") === 0) ? "zh" : "en";
-      document.documentElement.lang = l === "zh" ? "zh-Hans" : "en";
-      document.documentElement.setAttribute("data-lang", l);
-    })();
-  </script>
+  <link rel="stylesheet" href="story.css">
 </head>
-<body class="game-page">
+<body>
   <!-- gen:wechat -->
 <img class="wechat-thumb" src="../preview-share/v1/wechat-5dc29f143ecb298af93b9ac663c181c37e1f70880e7754d642b7e2f7cb35901f.jpg" width="300" height="300" alt="It is a studio · Bothell">
 <!-- /gen:wechat -->
-  <div class="game-shell" data-lumi-game data-asset-base="../media/game/">
-    <header class="top">
-      <p class="game-tools"><a class="back" href="../index.html" data-i18n="gameBack">← Back to the demo</a>
-      <button type="button" class="lang-toggle" id="lang-toggle" data-i18n="langBtn" data-i18n-aria="langBtnAria">中文</button></p>
-      <h1 data-i18n="gameTitle">Find the fish among the lanterns</h1>
-      <p class="ai-label">AI remix of a student painting / 学生作品的 AI 再创作</p>
-      <p class="credit" data-i18n="gameCredit">The hidden fish is from the original student painting. Lumi is an invented character from an AI remix, never presented as the child's own work.</p>
-    </header>
-    <div class="hud">
-      <p><span data-i18n="gameRound">Round</span> <strong data-round>1</strong> <span data-i18n="gameOf">of</span> 3</p>
-      <p><span data-i18n="gameTaps">Taps left</span>: <strong data-taps>8</strong></p>
-      <p><span data-i18n="gameScore">Score</span>: <strong data-score>0</strong></p>
-      <label class="sound"><input type="checkbox" data-sound autocomplete="off"> <span data-i18n="gameSound">Sound</span></label>
-    </div>
-    <p class="hint" data-i18n="gameHint">Tap the lanterns. A little fish is hiding among them.</p>
-    <div class="board" role="application" data-i18n-aria="gameBoardAria" aria-label="A field of hanging lanterns. Tap to find the fish."></div>
-    <div class="overlay hidden" hidden>
-      <div class="card" role="dialog" aria-labelledby="overlay-title" aria-modal="true">
-        <p class="ai-label">AI remix of a student painting / 学生作品的 AI 再创作</p>
-        <h2 id="overlay-title" data-overlay-title></h2>
-        <p id="overlay-body" data-overlay-body></p>
-        <button type="button" data-overlay-btn class="btn" data-i18n="gameAgain">Play again</button>
-        <a class="back-link" href="../index.html" data-i18n="gameBack">Back to the demo</a>
-      </div>
-    </div>
-  </div>
-  <script src="../js/i18n.js"></script>
-  <script src="game.js"></script>
-  <script>
-    if (window.DemoI18n) {
-      window.DemoI18n.apply();
-      var b = document.getElementById("lang-toggle");
-      if (b) b.addEventListener("click", function () { window.DemoI18n.toggle(); });
-    }
-  </script>
+<header><a href="../">← Back to studio / 返回画室</a><span>纸上画室 / Paper studio</span></header><main><h1>材料盲盒 <i>Materials Cabinet</i></h1><div class="layout"><section class="mount" aria-label="创作画板 / Artboard"><div class="sheet"><svg id="canvas" tabindex="0" role="group" aria-label="画板 / Artboard" viewBox="0 0 640 480" xmlns="http://www.w3.org/2000/svg"></svg><div id="hint"></div></div></section><aside><h2>材料盘 <i>Material tray</i></h2><button id="open-box"><b>拆开纸封</b><small>Open the material packet</small></button><div id="material-tray"></div><div id="status" role="status"></div><div class="row"><button id="center">放在中央 <small>Place in centre</small></button><button id="cycle">换选一件 <small>Select next</small></button></div><button id="fold" hidden>对折试印 <small>Fold &amp; print</small></button>
+<section id="fold-tools" aria-label="试印 / Proof" hidden>
+<div class="row"><button id="fold-left">← 折线<small>Fold left</small></button><button id="fold-right">折线 →<small>Fold right</small></button><button id="ink" aria-pressed="false">淡印<small>Light ink</small></button></div>
+<div class="row"><button id="press">压印<small>Press print</small></button><button id="lift">揭开<small>Cancel proof</small></button></div></section><div id="adjust" hidden><div class="row" id="moves"></div><div class="row" id="shape"></div></div><div class="row"><button id="undo">撤销 <small>Undo</small></button><button id="frame"></button><button id="save" hidden>保存 PNG<small>Save PNG</small></button></div><details><summary>操作说明 / Controls</summary><p>选材后点画板，或按 Enter 放在中央。点已有材料可选中；要叠放，先选材料盘。方向键移动，按 Tab 可到达所有按钮。</p><p>Choose a material, then tap the sheet or press Enter to place centrally. Tap a placed piece to edit. Choose from the tray again to layer. Arrow keys move the selection. Tab reaches each control.</p></details></aside></div></main>
+  <noscript><p>请启用 JavaScript 来玩。 / Turn on JavaScript to play.</p></noscript>
+  <script src="story.js"></script>
 </body>
 </html>

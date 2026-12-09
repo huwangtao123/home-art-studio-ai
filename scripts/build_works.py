@@ -671,11 +671,17 @@ def prune_ungranted_lab_assets(kept_remix_names):
 
 
 def write_game():
-    """Build or stub the find-the-fish game. The board and fish come from
-    Mid-Autumn lanterns; hide the game when that student is not granted."""
+    """Render the standalone preview game, or the consent-gated legacy production game."""
     from_slug = (CATALOG.get("game") or {}).get("from") or ""
     game_dir = SITE / "game"
-    if source_is_granted(from_slug):
+    game_dir.mkdir(parents=True, exist_ok=True)
+    legacy_granted = source_is_granted(from_slug)
+    if not PROD or legacy_granted:
+        name = "legacy-game.html" if PROD else "story-game.html"
+        template = (ROOT / "scripts" / "templates" / name).read_text(encoding="utf-8")
+        (game_dir / "index.html").write_text(template, encoding="utf-8")
+        if not legacy_granted:
+            prune_legacy_game_assets()
         return
     # Fallback page with no painting assets.
     html = f"""<!doctype html>
@@ -701,6 +707,10 @@ def write_game():
     # still keep this stub index. Don't leave painting files linked.
     if game_dir.exists():
         (game_dir / "index.html").write_text(html, encoding="utf-8")
+    prune_legacy_game_assets()
+
+
+def prune_legacy_game_assets():
     media_game = MEDIA / "game"
     for f in [media_game / "board-bg.jpg", media_game / "lumi.webp"]:
         if f.exists():
@@ -753,12 +763,14 @@ def ailab_block():
         parts.append("</div>")
         lab_more = "".join(parts)
     lab_play = ""
-    if show_game:
+    if not PROD or show_game:
         lab_play = (
             '<div class="lab-play"><a class="btn-solid" href="game/">'
-            + t2("Play the find-the-fish game", "玩「找小鱼」小游戏")
+            + (t2("Play the find-the-fish game", "玩「找小鱼」小游戏") if PROD
+               else t2("Open Materials Cabinet", "打开「材料盲盒」"))
             + '</a><p class="lab-cap">'
-            + t2("A tap game for kids, with a fish from a student painting.", "给孩子的点点小游戏，小鱼来自学生作品。")
+            + (t2("A tap game for kids, with a fish from a student painting.", "给孩子的点点小游戏，小鱼来自学生作品。") if PROD
+               else t2("Open a packet, then collage and fold-print on paper.", "拆开材料包，拼贴并在纸上对折试印。"))
             + "</p></div>"
         )
     return f"""<section id="ai" class="ailab" data-chapter-key="chapterWeek1" aria-labelledby="ailab-title">
@@ -991,7 +1003,13 @@ def main():
                         f"{SITE_URL}/", f"{SITE_URL}/{SHARE_HOME}", f"{STUDIO_EN} · Bothell, with three framed student paintings")
     text = inject(text, "og", home_meta)
     gp = SITE / "game" / "index.html"
-    if source_is_granted((CATALOG.get("game") or {}).get("from")):
+    if not PROD:
+        game_meta = og_meta("Materials Cabinet / 材料盲盒 · It is a studio",
+                            "Open a material packet, make a paper collage, and save it as a PNG. No sign-up or uploads.",
+                            f"{SITE_URL}/game/", f"{SITE_URL}/{SHARE_HOME}", f"{STUDIO_EN} · Bothell")
+        game = inject(gp.read_text(encoding="utf-8"), "og", game_meta)
+        gp.write_text(inject(game, "wechat", wechat_thumb("../")), encoding="utf-8")
+    elif source_is_granted((CATALOG.get("game") or {}).get("from")):
         game_meta = og_meta("Find the fish among the lanterns / 灯笼里找小鱼 · It is a studio",
                             "A little tap game for kids. The hidden fish comes from a student painting; the Lumi remix is labeled AI.",
                             f"{SITE_URL}/game/", f"{SITE_URL}/{SHARE_HOME}", f"{STUDIO_EN} · Bothell")
