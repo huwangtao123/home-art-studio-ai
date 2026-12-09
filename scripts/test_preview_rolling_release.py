@@ -9,7 +9,7 @@ from urllib.error import HTTPError
 import unittest
 
 from preview_deploy import Blocked, PREVIEW, json_bytes
-from preview_rolling_release import (APPROVED_GAME_DESCRIPTION, BRANCH, MARKER, REPO,
+from preview_rolling_release import (APPROVED_GAME_DESCRIPTION, APPROVED_MATERIALS_DESCRIPTION, BRANCH, MARKER, REPO,
                                      approved_pr, cards_for, game_probes, publish, validate_game,
                                      validate_paths, verify_pr, verify_release)
 from test_preview_deploy import FIXTURE
@@ -246,6 +246,8 @@ class GameScope(unittest.TestCase):
     def test_reviewed_game_title_and_description_can_change_but_share_metadata_stays_exact(self):
         newer = self.game.replace(b"old desc", APPROVED_GAME_DESCRIPTION.encode()).replace(b"Old title", b"New title")
         validate_game(newer, self.game, self.story)
+        materials = newer.replace(APPROVED_GAME_DESCRIPTION.encode(), APPROVED_MATERIALS_DESCRIPTION.encode())
+        validate_game(materials, newer, self.story)
         for bad in (newer.replace(b"noindex", b"index"),
                     newer.replace(b'twitter:image" content="https://', b'twitter:image" content="http://'),
                     newer.replace(APPROVED_GAME_DESCRIPTION.encode(), b"Unreviewed description"),

@@ -35,6 +35,8 @@ GAME_PROBES = ("/game/", "/game/story.css", "/game/story.js")
 GAME_TITLE_FIELDS = {"og:title", "twitter:title"}
 GAME_DESCRIPTIONS = {"description", "og:description", "twitter:description"}
 APPROVED_GAME_DESCRIPTION = "Make a tiny animated film in three taps. No sign-up or uploads."
+APPROVED_MATERIALS_DESCRIPTION = "Open a material packet, make a paper collage, and save it as a PNG. No sign-up or uploads."
+APPROVED_GAME_DESCRIPTIONS = frozenset({APPROVED_GAME_DESCRIPTION, APPROVED_MATERIALS_DESCRIPTION})
 GAME_ACTIVE_NETWORK = re.compile(r"\b(?:fetch\s*\(|XMLHttpRequest\b|WebSocket\b|EventSource\b|sendBeacon\s*\(|import\s*\()", re.I)
 GAME_NETWORK_LITERAL = re.compile(r"""(?:https?:[\s]*//|(?:^|[\s"'`(,=])//[A-Za-z0-9])""", re.I)
 HOSTS = (PREVIEW, ALIAS)
@@ -160,7 +162,7 @@ def validate_game(current, previous, game_files):
     require(set(before.metadata) == set(after.metadata), "Game metadata keys changed unexpectedly")
     for f in GAME_DESCRIPTIONS:
         if after.metadata.get(f) != before.metadata.get(f):
-            require(after.metadata.get(f) == APPROVED_GAME_DESCRIPTION, "Game description is not the approved copy")
+            require(after.metadata.get(f) in APPROVED_GAME_DESCRIPTIONS, "Game description is not the approved copy")
     if game_files:
         require(set(game_files) == {"/game/story.css", "/game/story.js"} and
                 "/game/story.css" in after.stylesheets and "/game/story.js" in after.script_sources,
