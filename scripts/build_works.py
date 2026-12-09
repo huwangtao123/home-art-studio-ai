@@ -767,10 +767,10 @@ def ailab_block():
         lab_play = (
             '<div class="lab-play"><a class="btn-solid" href="game/">'
             + (t2("Play the find-the-fish game", "玩「找小鱼」小游戏") if PROD
-               else t2("Play The Cat’s Next Scene", "玩《三花猫的下一幕》"))
+               else t2("Open Materials Cabinet", "打开「材料盲盒」"))
             + '</a><p class="lab-cap">'
             + (t2("A tap game for kids, with a fish from a student painting.", "给孩子的点点小游戏，小鱼来自学生作品。") if PROD
-               else t2("Pick a cat, a place and a surprise. Watch your tiny clay movie.", "选猫咪、场景和惊喜，看你拍的粘土小电影。"))
+               else t2("Open a packet, then collage and fold-print on paper.", "拆开材料包，拼贴并在纸上对折试印。"))
             + "</p></div>"
         )
     return f"""<section id="ai" class="ailab" data-chapter-key="chapterWeek1" aria-labelledby="ailab-title">
@@ -1004,8 +1004,8 @@ def main():
     text = inject(text, "og", home_meta)
     gp = SITE / "game" / "index.html"
     if not PROD:
-        game_meta = og_meta("The Cat’s Next Scene / 三花猫的下一幕 · It is a studio",
-                            "Make a tiny animated film in three taps. No sign-up or uploads.",
+        game_meta = og_meta("Materials Cabinet / 材料盲盒 · It is a studio",
+                            "Open a material packet, make a paper collage, and save it as a PNG. No sign-up or uploads.",
                             f"{SITE_URL}/game/", f"{SITE_URL}/{SHARE_HOME}", f"{STUDIO_EN} · Bothell")
         game = inject(gp.read_text(encoding="utf-8"), "og", game_meta)
         gp.write_text(inject(game, "wechat", wechat_thumb("../")), encoding="utf-8")

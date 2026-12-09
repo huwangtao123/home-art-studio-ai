@@ -1,166 +1,75 @@
-(function () {
-  "use strict";
-  var id = function (name) { return document.getElementById(name); };
-  var stage = id("story-stage"), caption = id("story-caption"), options = id("story-options");
-  var actions = id("story-actions"), prompt = id("story-prompt"), progress = id("story-progress");
-  var langBtn = id("story-lang"), root = document.documentElement;
-  if (!stage) return;
-  var lang = root.getAttribute("data-lang") === "zh" ? "zh" : "en";
-  var picks = [null, null, null], step = 0, frame = 0, timer = null, playing = false;
-  var finished = false, seen = {}, reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
-  var keys = [["🟠","Calico","三花猫"],["🌑","Midnight cat","午夜猫"],["☁️","Cloud cat","云朵猫"]];
-  var worlds = [["🌙","Moon garden","月亮花园"],["🌊","Paper ocean","纸片大海"],["🏙️","Rooftops","屋顶小镇"]];
-  var twists = [["✨","A lost star","迷路的星星"],["🎈","A runaway balloon","逃跑的气球"],["🔑","A tiny door","一扇小门"]];
-  var names = [["Cast","角色"],["Place","场景"],["Surprise","惊喜"]];
-  var questions = [["Who is the star?","谁来当主角？"],["Where are we going?","我们要去哪儿？"],["What does the cat find?","猫咪发现了什么？"]];
-  var skies = ["#cdb9ec","#9bdde2","#f6a88f"];
-  var land = ["#7e679e","#408faa","#b56583"];
-  var catColors = [
-    ["#f9e9c7","#c97848","#553956"],
-    ["#594273","#725488","#a178bd"],
-    ["#e6edf6","#bed2f0","#7891c6"]
-  ];
-  function l(en, zh) { return lang === "zh" ? zh : en; }
-  function item(row) { return row[lang === "zh" ? 2 : 1]; }
-  function word(row) { return l(row[0], row[1]); }
-  function at(index) { return picks[index] === null ? 0 : picks[index]; }
-  function stop() { window.clearTimeout(timer); timer = null; playing = false; }
-  function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
-  function btn(label, action, primary) {
-    var b = document.createElement("button");
-    b.type = "button"; b.className = primary ? "story-btn story-primary" : "story-btn";
-    b.textContent = label;
-    b.addEventListener("click", action);
-    return b;
-  }
-  function worldArt(w) {
-    if (w === 0) return '<circle cx="512" cy="47" r="29" fill="#fff1b4"/><path d="M0 158Q100 109 219 158T440 153T640 155V320H0Z" fill="#9884b3"/><g fill="#ffdcac"><circle cx="69" cy="94" r="4"/><circle cx="177" cy="59" r="3"/><circle cx="406" cy="93" r="5"/><circle cx="577" cy="87" r="3"/><circle cx="311" cy="48" r="4"/></g><path d="M70 251v-36m0 19-18-13m18 19 19-16m458 26v-43m0 25 24-19m-24 20-17-18" stroke="#fbd6c6" stroke-width="8" stroke-linecap="round"/>';
-    if (w === 1) return '<circle cx="520" cy="52" r="28" fill="#fff1b4"/><path d="M0 152q55-29 110 0t110 0 110 0 110 0 110 0 110 0v160H0Z" fill="#58bcc5"/><path d="M28 219q44-18 88 0m369 4q40-18 80 0M154 259q120-21 240 0" stroke="#b3eef1" stroke-width="7" fill="none" stroke-linecap="round"/><g fill="#d2f3f3"><circle cx="90" cy="102" r="7"/><circle cx="111" cy="78" r="4"/><circle cx="557" cy="135" r="6"/></g>';
-    return '<circle cx="499" cy="54" r="34" fill="#ffe3ad"/><path d="M0 145l62-58 62 58v68H0m420-71 64-63 66 63v65H420m104-53 58-42 58 42v74H524" fill="#a85375"/><path d="M43 144h25v32H43m417-31h24v28h-24m99 9h21v24h-21" fill="#ffe3ad"/><path d="M0 260h640m-640 25h640" stroke="#eab1a4" opacity=".6" stroke-width="6"/>';
-  }
-  function catArt(c, x, y) {
-    var p = catColors[c];
-    return '<g transform="translate('+x+' '+y+')"><g class="story-mover"><path d="M20 20q52 4 48-39" fill="none" stroke="'+p[2]+'" stroke-width="12" stroke-linecap="round"/><ellipse cy="30" rx="49" ry="38" fill="'+p[1]+'"/><path d="M-42-27l5-53 32 26 35-26 6 54q12 44-36 50-51-1-42-51Z" fill="'+p[0]+'" stroke="'+p[2]+'" stroke-width="3"/><path d="M-38-24l4-46 27 22-5 22-23 17m45-43 17-17 5 26-9 11" fill="'+p[1]+'"/><circle cx="-20" cy="-15" r="4" fill="#2d203a"/><circle cx="13" cy="-15" r="4" fill="#2d203a"/><path d="M-6-3h5l-2 4Z" fill="#2d203a"/><path d="M-39-2l-16 0m17 8-15 6m84-14h17m-16 8 15 6" stroke="'+p[2]+'" stroke-width="2" stroke-linecap="round"/></g></g>';
-  }
-  function twistArt(t, third) {
-    var y = third && t !== 2 ? 104 : 171;
-    var art = [
-      '<path d="M0-35L9-12 34-11 15 5 21 30 0 17-21 30-15 5-34-11-9-12Z" fill="#ffd76c" stroke="#74465d" stroke-width="4"/><circle cx="-6" cy="1" r="2.4" fill="#453052"/><circle cx="6" cy="1" r="2.4" fill="#453052"/>',
-      '<path d="M0 18q23 24 6 58" fill="none" stroke="#59324f" stroke-width="3"/><ellipse cy="-10" rx="29" ry="37" fill="#e56d84" stroke="#74465d" stroke-width="4"/><path d="M-12-24q-10 15-4 23" fill="none" stroke="#ffd9da" stroke-width="5" stroke-linecap="round"/>',
-      third ? '<path d="M-25 44v-35q0-30 30-30 28 2 29 29v36Z" fill="#fff0ac" stroke="#67435e" stroke-width="5"/><path d="M-26 44l-16-16V-4Q-40-24-21-22L-18 44Z" fill="#cc745c"/><path d="M3 4l4 9 10 1-8 6 3 9-9-5-8 5 2-9-8-6 10-1Z" fill="#bf655a"/>' : '<path d="M-27 41V1q0-30 28-30 27 0 29 30v40Z" fill="#e68c64" stroke="#67435e" stroke-width="5"/><circle cx="17" cy="17" r="4" fill="#fff2b5"/>'
-    ][t];
-    return '<g transform="translate(445 '+y+')"><g class="story-float">'+art+'</g></g>';
-  }
-  function finale(w,t) {
-    if (t === 0) return '<g class="story-float" fill="#ffe88e"><ellipse cx="410" cy="160" rx="85" ry="58" opacity=".29"/><path d="M406 125l-7-19m32 25 15-15m19 28 23-7m-104 21-27-5m35 21-21 18" stroke="#ffe88e" fill="none" stroke-width="8" stroke-linecap="round"/>'+(w===2 ? '<rect x="45" y="146" width="21" height="27"/><rect x="463" y="147" width="19" height="25"/><rect x="571" y="171" width="17" height="21"/>' : '')+'</g>';
-    if (t === 1) return w===1 ? '<path class="story-float" d="M307 212h164l-38 47h-90Z" fill="#ffc17b" stroke="#765049" stroke-width="5"/>' : '<g fill="#ffcba6" class="story-float"><circle cx="309" cy="199" r="7"/><circle cx="259" cy="220" r="5"/><circle cx="218" cy="233" r="3"/></g>';
-    return ['<g class="story-float" fill="#ffebb1"><ellipse cx="510" cy="204" rx="19" ry="9" transform="rotate(-18 510 204)"/><ellipse cx="537" cy="223" rx="18" ry="8" transform="rotate(12 537 223)"/></g>','<path class="story-float" d="M494 183q25-42 56-8l28-20-5 43-25-13q-30 24-54-2Z" fill="#f8dc83"/><circle cx="517" cy="177" r="3" fill="#392931"/>','<path class="story-float" d="M489 189l40-48 45 47H489Z" fill="#ffd69b" stroke="#7f4659" stroke-width="4"/>'][w];
-  }
-  function paint() {
-    var w = at(1), part = finished || playing ? frame : step < 2 ? 0 : 1;
-    var x = part === 0 ? 164 : part === 1 ? 282 : 366;
-    var y = part === 2 && at(2) === 1 ? (w === 1 ? 175 : 128) : 188;
-    var depth = '<defs><filter id="clay-shadow" x="-35%" y="-35%" width="175%" height="180%"><feDropShadow dx="1" dy="5" stdDeviation="4" flood-color="#2b1f2a" flood-opacity=".35"/></filter><radialGradient id="clay-light" cx="35%" cy="29%" r="70%"><stop offset="0" stop-color="#fff5dc" stop-opacity=".24"/><stop offset=".55" stop-color="#fff5dc" stop-opacity=".05"/><stop offset="1" stop-color="#4d2b46" stop-opacity=".21"/></radialGradient><pattern id="clay-grain" width="28" height="24" patternUnits="userSpaceOnUse"><circle cx="4" cy="3" r=".8" fill="#fff8e7"/><circle cx="16" cy="12" r=".9" fill="#673c4b"/><circle cx="25" cy="20" r=".75" fill="#fff4e1"/></pattern></defs>';
-    stage.innerHTML = '<svg viewBox="0 0 640 320" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">'+depth+'<rect width="640" height="320" fill="'+skies[w]+'"/><path d="M0 197Q250 165 640 211V320H0Z" fill="'+land[w]+'"/>'+worldArt(w)+(part===2 ? finale(w,at(2)) : '')+'<g filter="url(#clay-shadow)">'+(picks[2] !== null && part > 0 ? twistArt(at(2),part === 2) : '')+catArt(at(0),x,y)+'</g><rect width="640" height="320" fill="url(#clay-light)"/><rect width="640" height="320" fill="url(#clay-grain)" class="clay-detail"/><rect x="14" y="14" width="612" height="292" rx="18" fill="none" stroke="#fff" opacity=".58" stroke-width="2"/></svg>';
-  }
-  function describe() {
-    if (!playing && !finished) return [
-      l("Casting call! Pick a cat to begin.","选角开始！挑一只猫。"),
-      l("Your cat is ready. Pick a place to explore.","小猫准备好了。挑个地方去探险！"),
-      l("The stage is set. Pick what the cat discovers.","舞台搭好了。选一个猫咪会遇见的惊喜。")
-    ][step];
-    var who = item(keys[at(0)]), where = item(worlds[at(1)]);
-    if (frame === 0) return l(who+" tiptoes into the "+where.toLowerCase()+".", who+"蹑手蹑脚地走进"+where+"。");
-    if (frame === 1) return l("Wait! The cat finds "+item(twists[at(2)]).toLowerCase()+".", "咦！小猫发现了"+item(twists[at(2)])+"。");
-    var endings = [
-      [l("The star lands in a flower and lights up the whole garden.","星星落在花里，照亮了整座花园。"),l("The star dives in and paints the sea gold.","星星跳进海里，把大海染成金色。"),l("The star lands on a chimney. All the windows wink back.","星星落在烟囱上，窗户全都眨起了眼。")],
-      [l("The balloon lifts the cat right over the flowers.","气球带着小猫飞过了花丛。"),l("The cat ties the balloon to a paper boat. Off they go!","小猫把气球系在纸船上，出发啦！"),l("The balloon carries a little cat parade across the roofs.","气球带着小猫在屋顶上游行。")],
-      [l("The tiny door opens to a room full of sleeping seeds.","小门后面，种子们正在睡觉。"),l("Behind the tiny door, a paper fish conducts the waves.","小门后面，一条纸片鱼正在指挥海浪。"),l("The tiny door opens onto a roof no one has ever seen.","小门打开了，后面是一个从没见过的屋顶。")]
-    ];
-    return endings[at(2)][at(1)];
-  }
-  function frameControls(focus) {
-    clear(actions);
-    if (playing) {
-      actions.appendChild(btn(l("Next scene","下一幕"), advance, true));
-      actions.appendChild(btn(l("Stop and edit","停止并编辑"), edit));
-    } else if (finished) {
-      actions.appendChild(btn(l("Play again","再看一遍"), start, true));
-      actions.appendChild(btn(l("Change the twist","换个惊喜"), edit));
-      actions.appendChild(btn(l("Make a new movie","拍一部新的"), reset));
-    } else if (step > 0) {
-      actions.appendChild(btn(l("Back one step","退回一步"), function () { step -= 1; render(true); }));
-    }
-    if (focus) prompt.focus();
-  }
-  function runClock() {
-    window.clearTimeout(timer);
-    if (playing && !(reduced && reduced.matches)) timer = window.setTimeout(function () { advance(false); }, 2400);
-  }
-  function advance(focus) {
-    if (!playing) return;
-    if (frame >= 2) {
-      stop(); finished = true;
-      seen[picks.join(",")] = true;
-      render(focus !== false);
-      return;
-    }
-    frame += 1;
-    if (focus !== false) render(true);
-    else {
-      prompt.textContent = l("Scene "+(frame+1)+" of 3","第 "+(frame+1)+" 幕 / 共 3 幕");
-      caption.textContent = describe();
-      paint();
-    }
-    runClock();
-  }
-  function start() {
-    if (picks.some(function (v) { return v === null; })) return;
-    stop(); frame = 0; playing = true; finished = false; render(true); runClock();
-  }
-  function edit() { stop(); finished = false; step = 2; render(true); }
-  function reset() { stop(); finished = false; step = 0; picks = [null,null,null]; render(true); }
-  function render(focus) {
-    clear(progress); clear(options);
-    names.forEach(function (n,i) {
-      var li = document.createElement("li");
-      li.textContent = (i+1)+". "+word(n)+(picks[i] !== null ? " ✓" : "");
-      if (!finished && !playing && step===i) li.setAttribute("aria-current","step");
-      progress.appendChild(li);
-    });
-    if (playing) prompt.textContent = l("Scene "+(frame+1)+" of 3","第 "+(frame+1)+" 幕 / 共 3 幕");
-    else if (finished) prompt.textContent = l("The end! Movies made: "+Object.keys(seen).length,"剧终！已拍小电影："+Object.keys(seen).length+" 部");
-    else {
-      prompt.textContent = word(questions[step]);
-      [keys,worlds,twists][step].forEach(function (row,i) {
-        var b=btn("",function () {
-          picks[step]=i;
-          if (step===2) start(); else { step+=1; render(true); }
-        });
-        b.classList.add("story-pick");
-        b.setAttribute("aria-pressed",picks[step]===i ? "true":"false");
-        var icon=document.createElement("span");
-        icon.className="story-icon"; icon.setAttribute("aria-hidden","true"); icon.textContent=row[0];
-        b.appendChild(icon); b.appendChild(document.createTextNode(item(row))); options.appendChild(b);
-      });
-    }
-    caption.textContent = describe();
-    stage.classList.toggle("is-playing",playing);
-    paint(); frameControls(focus);
-  }
-  function applyLang() {
-    root.setAttribute("data-lang",lang); root.lang=l("en","zh-Hans");
-    var translated=document.querySelectorAll(".story-shell [data-en]");
-    for (var i=0;i<translated.length;i++) translated[i].textContent=translated[i].getAttribute("data-"+lang);
-    langBtn.textContent=l("中文","English"); langBtn.setAttribute("aria-label",l("Switch to Chinese","切换到英语"));
-    id("story-controls").setAttribute("aria-label",l("Make a mini-film","拍一部小电影"));
-    document.title=l("The Cat’s Next Scene","三花猫的下一幕")+" · It is a studio";
-    render(false);
-  }
-  langBtn.addEventListener("click",function () {
-    lang=l("zh","en");
-    try { localStorage.setItem("has-demo-lang",lang); } catch (_) {}
-    applyLang();
-  });
-  applyLang();
-})();
+'use strict';
+const el=id=>document.getElementById(id), board=el('canvas');
+const materials=[
+ ['靛墨','Ink block','<path fill="#284758" d="M-61-42l81-8 33 19-4 70-102 6-11-36z"/>'
+ +Array.from({length:18},(_,i)=>'<path d="M'+(-54+i*6)+' '+(-31+i%4*2)+'q-4 17 -2 '+(30+i%5*7)+'" stroke="#e2ddc9" stroke-width="'+(i%3+1)+'" fill="none"/>').join('')],
+ ['撕纸','Torn ochre','<path fill="#c69039" d="M-64 28l8-17 9-4 1-10 12-5 4-12 15-6 6-10 13 2 12-9 13 3 8-7 17 3-9 25-2 18-8 9 1 12-16 2-9 8-15-2-12 7-17-3-10 4z"/><path fill="#ecd49c" d="m-64 28 9 3 10-4 17 3 12-7 15 2 9-8 16-2-1-4-16 3-9 7-15-2-12 7-16-3-11 5z"/>'],
+ ['叶拓','Leaf rubbing','<path fill="#496249" d="M-57 43Q-59-25 49-46Q47 27-57 43Z"/><g stroke="#dfd8af" fill="none"><path d="M-63 49Q-11 7 45-41" stroke-width="3"/>'
+ +Array.from({length:7},(_,i)=>'<path d="M'+(-48+i*13)+' '+(35-i*10.6)+'q-4-10 0-'+(13+Math.sin(i/2)*13)+'m0 '+(13+Math.sin(i/2)*13)+'q10 1 20-3"/>').join('')+'</g>'],
+ ['弧印','Clay arc','<g fill="none" stroke="#a54a37">'+Array.from({length:6},(_,i)=>'<path stroke-width="'+(4+i%2)+'" d="M'+(-62+i*8)+' 37Q'+(-56+i*7)+' '+(-64+i*7)+' 58 '+(-32+i*7)+'"/>').join('')+'</g>']
+];
+let pieces=[],selected=-1,pending=-1,opened=false,framed=false,history=[];
+const paper='<rect width="640" height="480" fill="#faf5e6"/>';
+let fold=null;
+function mark(p,attributes){
+ const flip=p.flipped?' scale(-1 1)':'';
+ return '<g '+attributes+' opacity="'+(p.ink??1)+'" transform="translate('+p.x+' '+p.y+') rotate('+p.r+') scale('+p.s+')'+flip+'">'+materials[p.kind][2]+'</g>';
+}
+function reflected(){
+ const source=pieces[selected];
+ return {...source,x:2*fold.line-source.x,r:-source.r,flipped:!source.flipped,ink:fold.light ? 0.45 : 1};
+}
+function proof(){
+ if(!fold)return '';
+ return '<g pointer-events="none" data-proof=""><g opacity=".65">'+mark(reflected(),'')+'</g><path d="M'+fold.line+' 0v480" fill="none" stroke="#655a49" stroke-width="2" stroke-dasharray="5 5"/></g>';
+}
+function artwork(){return paper+pieces.map((p,i)=>mark(p,'data-piece="'+i+'"')).join('')+(framed?'<rect x="5" y="5" width="630" height="470" fill="none" stroke="#313730" stroke-width="10"/><rect x="15" y="15" width="610" height="450" fill="none" stroke="#bb955a" stroke-width="2"/>':'')}
+function remember(){history.push(JSON.stringify([pieces,selected,framed]))}
+function render(){
+ const p=pieces[selected];board.innerHTML=artwork()+proof()+(!fold&&!framed&&pending<0&&p?'<rect pointer-events="none" transform="translate('+p.x+' '+p.y+') rotate('+p.r+') scale('+p.s+')" x="-66" y="-52" width="132" height="104" fill="none" stroke="#766951" stroke-dasharray="4 5"/>':'');
+ el('hint').hidden=pieces.length>0;el('hint').innerHTML=opened?'轻点纸面，放下第一件材料。<small>Tap the sheet to place your first piece.</small>':'拆开纸封，开始拼贴。<small>Open the packet to start your collage.</small>';
+ el('center').disabled=pending<0||framed;el('cycle').disabled=!pieces.length||framed;el('undo').disabled=!history.length;el('frame').disabled=!pieces.length;el('frame').innerHTML=framed?'继续编辑<small>Edit collage</small>':'装框<small>Frame</small>';el('save').hidden=!framed;el('adjust').hidden=!p||framed||pending>=0;
+ [...el('material-tray').children].forEach((b,i)=>{b.disabled=framed;b.setAttribute('aria-pressed',Number(b.dataset.material)===pending)});
+ el('status').textContent=framed?'已装框 / Framed':pending>=0?materials[pending][0]+' · 点纸面或居中 / Tap sheet or centre':p?'已选 / Selected · '+materials[p.kind].slice(0,2).join(' / '):'';
+ el('fold').hidden=!p||framed||pending>=0||!!fold;
+ el('fold-tools').hidden=!fold;
+ if(fold){
+  el('adjust').hidden=true;
+  for(const id of ['cycle','undo','frame'])el(id).disabled=true;
+  for(const button of el('material-tray').children)button.disabled=true;
+  el('fold-left').disabled=fold.line<=fold.min;
+  el('fold-right').disabled=fold.line>=fold.max;
+  el('ink').setAttribute('aria-pressed',String(fold.light));
+  el('status').textContent='试印 · 折线 / Proof · Fold '+Math.round(fold.line/640*100)+'%';
+ }
+}
+el('fold').onclick=()=>{
+ const x=pieces[selected].x;
+ fold={line:x+(x<320?64:-64),min:x/2,max:(640+x)/2,light:false};
+ render();el('press').focus();
+};
+function shiftFold(step){
+ fold.line=Math.max(fold.min,Math.min(fold.max,fold.line+step));
+ render();
+}
+el('fold-left').onclick=()=>shiftFold(-16);
+el('fold-right').onclick=()=>shiftFold(16);
+el('ink').onclick=()=>{fold.light=!fold.light;render()};
+function endProof(){fold=null;render();el('fold').focus({preventScroll:true})}
+el('lift').onclick=endProof;
+el('press').onclick=()=>{remember();pieces.push(reflected());selected=pieces.length-1;endProof()};
+document.addEventListener('keydown',e=>{if(fold&&e.key==='Escape'){e.preventDefault();endProof()}});
+el('open-box').onclick=()=>{opened=true;el('open-box').hidden=true;const order=materials.map((_,i)=>i);for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}order.forEach(i=>{const [zh,en,art]=materials[i];const b=document.createElement('button');b.dataset.material=String(i);b.innerHTML='<svg aria-hidden="true" viewBox="-82 -55 164 110">'+art+'</svg>'+zh+'<small>'+en+'</small>';b.onclick=()=>{pending=i;render();board.focus({preventScroll:true})};el('material-tray').append(b)});pending=order[0];render();board.focus({preventScroll:true})};
+function place(x,y){if(pending<0||framed)return;remember();pieces.push({kind:pending,x,y,r:0,s:1});selected=pieces.length-1;pending=-1;render()}
+board.onclick=e=>{if(framed||fold)return;if(pending>=0){const pt=new DOMPoint(e.clientX,e.clientY).matrixTransform(board.getScreenCTM().inverse());place(Math.round(pt.x),Math.round(pt.y))}else{const g=e.target.closest('[data-piece]');if(g){selected=Number(g.dataset.piece);render()}}};
+el('center').onclick=()=>place(320,240);el('cycle').onclick=()=>{pending=-1;selected=(selected+1)%pieces.length;render()};
+function change(key,delta){const p=pieces[selected];if(!p||framed||pending>=0)return;const ranges={x:[0,640],y:[0,480],r:[-Infinity,Infinity],s:[.3,3]};const [lo,hi]=ranges[key],v=Math.max(lo,Math.min(hi,Math.round((p[key]+delta)*10)/10));if(v!==p[key]){remember();p[key]=v;render()}}
+const controls=[['←','左 / Left','x',-8],['↑','上 / Up','y',-8],['↓','下 / Down','y',8],['→','右 / Right','x',8],['↶','左转 / Rotate left','r',-15],['↷','右转 / Rotate right','r',15],['−','缩小 / Smaller','s',-.1],['＋','放大 / Larger','s',.1]];
+controls.forEach(([symbol,label,key,v],i)=>{const b=document.createElement('button');b.textContent=symbol;b.title=label;b.setAttribute('aria-label',label);b.onclick=()=>change(key,v);el(i<4?'moves':'shape').append(b)});
+board.onkeydown=e=>{if(fold)return;const i=['ArrowLeft','ArrowUp','ArrowDown','ArrowRight'].indexOf(e.key);if(i>=0){e.preventDefault();change(...controls[i].slice(2))}else if(e.key==='Enter'||e.key===' '){e.preventDefault();place(320,240)}};
+el('undo').onclick=()=>{if(history.length){[pieces,selected,framed]=JSON.parse(history.pop());pending=pieces.length?-1:Number(el('material-tray').firstElementChild?.dataset.material??0);render()}};
+el('frame').onclick=()=>{remember();framed=!framed;pending=-1;render()};
+el('save').onclick=async()=>{const url=URL.createObjectURL(new Blob(['<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1200" viewBox="0 0 640 480">'+artwork()+'</svg>'],{type:'image/svg+xml'}));try{const img=new Image();img.src=url;await img.decode();const c=document.createElement('canvas');c.width=1600;c.height=1200;c.getContext('2d').drawImage(img,0,0);const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=(
+'paper-collage.png' /* check-links:ignore: local canvas download */
+);document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),60000)}catch{el('status').textContent='导出失败，请重试 / Export failed. Try again.'}finally{URL.revokeObjectURL(url)}};
+render();

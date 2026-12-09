@@ -1,78 +1,41 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-Hans">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>The Cat’s Next Scene / 三花猫的下一幕 · It is a studio</title>
-  <meta name="description" content="Make a tiny animated film in three taps. No sign-up or uploads.">
-
-
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <title>Materials Cabinet / 材料盲盒 · It is a studio</title>
+  <meta name="description" content="Open a material packet, make a paper collage, and save it as a PNG. No sign-up or uploads.">
   <!-- gen:og -->
 <meta name="robots" content="noindex, nofollow">
 <link rel="canonical" href="https://preview.itsastudio.org/game/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="It is a studio · Bothell">
-<meta property="og:title" content="The Cat’s Next Scene / 三花猫的下一幕 · It is a studio">
-<meta property="og:description" content="Make a tiny animated film in three taps. No sign-up or uploads.">
+<meta property="og:title" content="Materials Cabinet / 材料盲盒 · It is a studio">
+<meta property="og:description" content="Open a material packet, make a paper collage, and save it as a PNG. No sign-up or uploads.">
 <meta property="og:url" content="https://preview.itsastudio.org/game/">
 <meta property="og:image" content="https://preview.itsastudio.org/preview-share/v1/home-8c52dc4824d1961d8085ecd7c5d13719de75ffe6cc1ea30a465362d55875827f.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="It is a studio · Bothell">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="The Cat’s Next Scene / 三花猫的下一幕 · It is a studio">
-<meta name="twitter:description" content="Make a tiny animated film in three taps. No sign-up or uploads.">
+<meta name="twitter:title" content="Materials Cabinet / 材料盲盒 · It is a studio">
+<meta name="twitter:description" content="Open a material packet, make a paper collage, and save it as a PNG. No sign-up or uploads.">
 <meta name="twitter:image" content="https://preview.itsastudio.org/preview-share/v1/home-8c52dc4824d1961d8085ecd7c5d13719de75ffe6cc1ea30a465362d55875827f.jpg">
 <meta name="twitter:image:alt" content="It is a studio · Bothell">
 <!-- /gen:og -->
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../style.css">
   <link rel="stylesheet" href="story.css">
-  <script>
-    (function () {
-      var lang;
-      try { lang = new URLSearchParams(location.search).get("lang"); } catch (_) {}
-      if (lang !== "en" && lang !== "zh") {
-        try { lang = localStorage.getItem("has-demo-lang"); } catch (_) {}
-      }
-      if (lang !== "en" && lang !== "zh") lang = /^zh/i.test(navigator.language || "") ? "zh" : "en";
-      document.documentElement.lang = lang === "zh" ? "zh-Hans" : "en";
-      document.documentElement.setAttribute("data-lang", lang);
-    })();
-  </script>
-
 </head>
-<body class="story-page">
+<body>
   <!-- gen:wechat -->
 <img class="wechat-thumb" src="../preview-share/v1/wechat-5dc29f143ecb298af93b9ac663c181c37e1f70880e7754d642b7e2f7cb35901f.jpg" width="300" height="300" alt="It is a studio · Bothell">
 <!-- /gen:wechat -->
-
-  <main class="story-shell" id="story-game">
-    <header class="story-mast">
-      <a class="story-back" href="../" data-en="← Back to studio" data-zh="← 返回画室">← Back to studio</a>
-
-      <button type="button" class="story-btn story-lang" id="story-lang" aria-label="Switch to Chinese">中文</button>
-    </header>
-    <div class="story-intro">
-      <p class="story-kicker" data-en="CLAY THEATRE · MINI-GAME" data-zh="粘土剧场 · 小游戏">CLAY THEATRE · MINI-GAME</p>
-      <h1 data-en="The Cat’s Next Scene" data-zh="三花猫的下一幕">The Cat’s Next Scene</h1>
-      <p data-en="Three taps make a tiny clay movie. What will your cat find?" data-zh="点三下，拍一部粘土小电影。你的猫会遇见什么？">Three taps make a tiny clay movie. What will your cat find?</p>
-    </div>
-    <div class="story-grid">
-      <section class="story-screen" aria-labelledby="story-screen-label">
-        <h2 id="story-screen-label" class="story-sr" data-en="Your clay theatre" data-zh="你的粘土剧场">Your clay theatre</h2>
-        <div class="story-stage" id="story-stage"></div>
-        <p class="story-caption" id="story-caption" aria-live="polite" aria-atomic="true"></p>
-      </section>
-      <section class="story-controls" id="story-controls" aria-label="Make a mini-film">
-        <ol class="story-progress" id="story-progress"></ol>
-        <h2 id="story-prompt" tabindex="-1"></h2>
-        <div class="story-options" id="story-options"></div>
-        <div class="story-actions" id="story-actions"></div>
-      </section>
-    </div>
-    <noscript><p>Turn on JavaScript to play. / 请启用 JavaScript 来玩。</p></noscript>
-  </main>
+<header><a href="../">← Back to studio / 返回画室</a><span>纸上画室 / Paper studio</span></header><main><h1>材料盲盒 <i>Materials Cabinet</i></h1><div class="layout"><section class="mount" aria-label="创作画板 / Artboard"><div class="sheet"><svg id="canvas" tabindex="0" role="group" aria-label="画板 / Artboard" viewBox="0 0 640 480" xmlns="http://www.w3.org/2000/svg"></svg><div id="hint"></div></div></section><aside><h2>材料盘 <i>Material tray</i></h2><button id="open-box"><b>拆开纸封</b><small>Open the material packet</small></button><div id="material-tray"></div><div id="status" role="status"></div><div class="row"><button id="center">放在中央 <small>Place in centre</small></button><button id="cycle">换选一件 <small>Select next</small></button></div><button id="fold" hidden>对折试印 <small>Fold &amp; print</small></button>
+<section id="fold-tools" aria-label="试印 / Proof" hidden>
+<div class="row"><button id="fold-left">← 折线<small>Fold left</small></button><button id="fold-right">折线 →<small>Fold right</small></button><button id="ink" aria-pressed="false">淡印<small>Light ink</small></button></div>
+<div class="row"><button id="press">压印<small>Press print</small></button><button id="lift">揭开<small>Cancel proof</small></button></div></section><div id="adjust" hidden><div class="row" id="moves"></div><div class="row" id="shape"></div></div><div class="row"><button id="undo">撤销 <small>Undo</small></button><button id="frame"></button><button id="save" hidden>保存 PNG<small>Save PNG</small></button></div><details><summary>操作说明 / Controls</summary><p>选材后点画板，或按 Enter 放在中央。点已有材料可选中；要叠放，先选材料盘。方向键移动，按 Tab 可到达所有按钮。</p><p>Choose a material, then tap the sheet or press Enter to place centrally. Tap a placed piece to edit. Choose from the tray again to layer. Arrow keys move the selection. Tab reaches each control.</p></details></aside></div></main>
+  <noscript><p>请启用 JavaScript 来玩。 / Turn on JavaScript to play.</p></noscript>
   <script src="story.js"></script>
 </body>
 </html>
