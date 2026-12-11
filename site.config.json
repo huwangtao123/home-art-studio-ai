@@ -1,5 +1,5 @@
 {
-  "SITE_URL": "https://itsastudio.org",
-  "_note": "Absolute base for og:image, og:url and canonical links. This branch is set to the production URL with NOINDEX false, ready for merge after review. Do not deploy this build to the preview Worker (that host should keep https://preview.itsastudio.org and NOINDEX true). The production Worker is not updated until the captain says so after review.",
-  "NOINDEX": false
+  "SITE_URL": "https://preview.itsastudio.org",
+  "_note": "This file is the PREVIEW config (SITE_URL https://preview.itsastudio.org, NOINDEX true). Production values live in site.config.prod.json. Pass --prod to scripts/build_works.py and scripts/check_links.py to load that file. Do not hand-edit these files to switch hosts, and do not deploy a preview-config build to the production Worker.",
+  "NOINDEX": true
 }

@@ -13,15 +13,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Python image tools
+        run: pip install pillow
       - name: Local asset links resolve
         run: python3 scripts/check_links.py
       - name: Generated pages are up to date
+        run: python3 scripts/build_works.py --pages-only && git diff --exit-code
+      - name: Consent is applied at build time (hero share cards and lab sources)
+        run: python3 scripts/test_consent_build.py
+      - name: Worker /media/ route (mock R2 and D1)
+        run: node scripts/test_worker_media.mjs
+      - name: Production config dry-run
         run: |
-          pip install pillow
-          python3 scripts/build_works.py --pages-only && git diff --exit-code
-      - name: Production URL must not be the preview URL on main
+          tmp=$(mktemp -d)
+          # Copy the tree so --prod can rebuild HTML without dirtying the checkout.
+          cp -a . "$tmp/src"
+          cd "$tmp/src"
+          python3 scripts/build_works.py --prod --pages-only
+          python3 scripts/check_links.py --prod
+      - name: Production URL and noindex guard on main
         if: github.ref == 'refs/heads/main'
-        run: |
-          if grep -q -- '-preview' site.config.json; then
-            echo "SITE_URL still points at the preview Worker; switch it (and NOINDEX) before main"; exit 1
-          fi
+        run: python3 scripts/check_links.py --prod

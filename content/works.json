@@ -1,9 +1,9 @@
 {
- "hero": "purple-cat-on-turquoise",
+ "hero": "calico-cat-on-coral",
  "works": [
   {
    "slug": "purple-cat-on-turquoise",
-   "src": "site/assets/originals/purple-cat-on-turquoise-redacted.jpg",
+   "src": "content/sources/purple-cat-on-turquoise.jpg",
    "title_en": "Purple cat on turquoise",
    "title_zh": "青绿墙上的紫色小猫",
    "caption_en": "A spotted purple cat, an orange vase of flowers, and a tiny red house on the wall, framed in yellow hearts.",
@@ -13,7 +13,7 @@
   },
   {
    "slug": "portrait-with-glasses",
-   "src": "site/assets/originals/portrait-with-glasses-redacted.jpg",
+   "src": "content/sources/portrait-with-glasses.jpg",
    "title_en": "Portrait with glasses",
    "title_zh": "戴眼镜的肖像",
    "caption_en": "A big-eyed portrait with round glasses, an ice-cream hairclip, a rainbow collar and a tiny cat friend.",
@@ -23,7 +23,7 @@
   },
   {
    "slug": "love-mom-portrait",
-   "src": "site/assets/originals/love-mom-portrait-redacted.jpg",
+   "src": "content/sources/love-mom-portrait.jpg",
    "title_en": "Love mom",
    "title_zh": "爱妈妈",
    "caption_en": "A portrait of mom with a sunflower sweater, blue bow, butterflies and a vase of flowers on bright blue.",
@@ -33,7 +33,7 @@
   },
   {
    "slug": "mothers-day-portrait",
-   "src": "site/assets/originals/mothers-day-portrait-redacted.jpg",
+   "src": "content/sources/mothers-day-portrait.jpg",
    "title_en": "Mother's Day portrait",
    "title_zh": "母亲节肖像",
    "caption_en": "Orange glasses, a blue hat, a heart-print sweater and a pink butterfly: a Mother's Day gift in paint.",
@@ -43,7 +43,7 @@
   },
   {
    "slug": "red-sofa",
-   "src": "site/assets/originals/painting-sofa-redacted.jpg",
+   "src": "content/sources/red-sofa.jpg",
    "title_en": "Red sofa, two cats",
    "title_zh": "红沙发和两只猫",
    "caption_en": "A purple wall of petals, an orange spotted rug, and two cats taking over the sofa.",
@@ -53,7 +53,7 @@
   },
   {
    "slug": "mid-autumn-lanterns",
-   "src": "site/assets/originals/painting-lanterns-redacted.jpg",
+   "src": "content/sources/mid-autumn-lanterns.jpg",
    "title_en": "Mid-Autumn lanterns",
    "title_zh": "中秋灯笼",
    "caption_en": "Paper lanterns and two little fish hanging on teal strings against a blue night.",
@@ -63,7 +63,7 @@
   },
   {
    "slug": "bow-bedroom",
-   "src": "site/assets/originals/painting-bedroom-redacted.jpg",
+   "src": "content/sources/bow-bedroom.jpg",
    "title_en": "Bow bedroom",
    "title_zh": "蝴蝶结卧室",
    "caption_en": "Red bows on a blue wall, a floor of pink hearts, and three small animals.",
@@ -73,7 +73,7 @@
   },
   {
    "slug": "living-room",
-   "src": "site/assets/originals/painting-living-room-redacted.jpg",
+   "src": "content/sources/living-room.jpg",
    "title_en": "Living room",
    "title_zh": "客厅",
    "caption_en": "Striped walls, a bookshelf, a clock, and a cat on a blue rug.",
@@ -83,7 +83,7 @@
   },
   {
    "slug": "night-cafe-study",
-   "src": "site/assets/originals/painting-cafe-study-redacted.jpg",
+   "src": "content/sources/night-cafe-study.jpg",
    "title_en": "Night café, a master study",
    "title_zh": "夜间咖啡馆（名作临摹）",
    "caption_en": "A student's study of a famous night café: yellow walls under a starry blue sky.",
