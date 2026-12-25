@@ -14,7 +14,7 @@ Per-face "mode" in the manifest:
 "redact" boxes (names or signatures on paintings) are filled flat with the surrounding paper tone.
 
 Writes, for every photo:
-  site/assets/studio/<slug>-<w>.webp / .jpg     (re-encoded from pixels: no EXIF)
+  media-stage/studio/<slug>-<w>.webp / .jpg     (re-encoded from pixels: no EXIF)
   preview/v9-faces-<slug>-after.jpg             (review copy, < 300 KB)
   preview/v9-faces-<slug>-before.jpg            (the v8 cartoon version, never a raw face)
   preview/v9-faces-zoom-<slug>.jpg              (each soft_blur face, v8 | v9, enlarged)
@@ -31,7 +31,7 @@ ROOT = Path(__file__).resolve().parent.parent
 RAW_DIR = Path(os.environ.get("RAW_DIR", "/workspace/fm-20261204-04-art-demo/raw/incoming-2026-12-06"))
 V8_FULL = Path(os.environ.get("V8_FULL", "/workspace/fm-20261204-04-art-demo/raw/work/v8-full"))
 CFG = json.loads((ROOT / "content" / "face-boxes.json").read_text(encoding="utf-8"))
-OUT = ROOT / "site" / "assets" / "studio"; PREV = ROOT / "preview"
+OUT = ROOT / "media-stage" / "studio"; PREV = ROOT / "preview"
 
 def paper_patch(img, box):
     x, y, w, h = box

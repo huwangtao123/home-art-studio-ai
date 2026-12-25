@@ -2,3 +2,6 @@
 preview/
 __pycache__/
 incoming*/
+media-stage/
+
+/preview-share-worker/

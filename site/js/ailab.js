@@ -48,8 +48,8 @@
     cmp.style.setProperty("--ar", r.w + "/" + r.h);
     aiImg.width = r.w; aiImg.height = r.h;
     origImg.width = w.w; origImg.height = w.h;
-    load(aiImg, "assets/ai/" + r.name + "-640.jpg", "assets/ai/" + r.name + "-640.jpg 640w, assets/ai/" + r.name + ".jpg " + r.w + "w"); // check-links:ignore (built from content/ai-lab.json; checked there)
-    load(origImg, "assets/ai/orig-" + w.slug + "-640.jpg", "assets/ai/orig-" + w.slug + "-640.jpg 640w, assets/ai/orig-" + w.slug + "-1024.jpg 1024w"); // check-links:ignore (built from content/ai-lab.json; checked there)
+    load(aiImg, "media/ai/" + r.name + "-640.jpg", "media/ai/" + r.name + "-640.jpg 640w, media/ai/" + r.name + ".jpg " + r.w + "w"); // check-links:ignore (built from content/ai-lab.json; checked there)
+    load(origImg, "media/ai/orig-" + w.slug + "-640.jpg", "media/ai/orig-" + w.slug + "-640.jpg 640w, media/ai/orig-" + w.slug + "-1024.jpg 1024w"); // check-links:ignore (built from content/ai-lab.json; checked there)
     aiImg.alt = L === "zh" ? r.altZh : r.altEn;
     origImg.alt = L === "zh" ? w.altZh : w.altEn;
     now.setAttribute("data-en", r.en); now.setAttribute("data-zh", r.zh);
@@ -58,10 +58,10 @@
       share.setAttribute("data-share-path", "/remix/" + r.name + "/");
       share.setAttribute("data-share-title", r.en + " · AI remix of a student painting · It is a studio");
       share.setAttribute("data-share-title-zh", r.zh + " · 学生作品的 AI 再创作 · 一个工作室");
-      share.setAttribute("data-share-img", "assets/ai/" + r.name + ".jpg"); // check-links:ignore (built from content/ai-lab.json; checked there)
+      share.setAttribute("data-share-img", "media/ai/" + r.name + ".jpg"); // check-links:ignore (built from content/ai-lab.json; checked there)
       share.setAttribute("data-share-file", r.name + "-ai-remix.jpg"); // check-links:ignore (built from content/ai-lab.json; checked there)
     }
-    if (save) { save.href = "assets/ai/" + r.name + ".jpg"; save.setAttribute("download", r.name + "-ai-remix.jpg"); } // check-links:ignore (built from content/ai-lab.json; checked there)
+    if (save) { save.href = "media/ai/" + r.name + ".jpg"; save.setAttribute("download", r.name + "-ai-remix.jpg"); } // check-links:ignore (built from content/ai-lab.json; checked there)
     root.querySelectorAll(".lab-pick").forEach(function (b, i) {
       b.classList.toggle("is-on", i === state.w); b.setAttribute("aria-pressed", i === state.w ? "true" : "false");
     });
@@ -70,7 +70,7 @@
     });
     if (loaded) { // warm the next style so tapping feels instant
       var nx = w.remixes[(state.s + 1) % w.remixes.length];
-      var pre = new Image(); pre.src = "assets/ai/" + nx.name + "-640.jpg"; // check-links:ignore (built from content/ai-lab.json; checked there)
+      var pre = new Image(); pre.src = "media/ai/" + nx.name + "-640.jpg"; // check-links:ignore (built from content/ai-lab.json; checked there)
     }
     setPct(range.value);
   }

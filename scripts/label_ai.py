@@ -4,7 +4,7 @@
 Sources: the Grok Imagine outputs (made only from the redacted paintings, never from photos), kept outside the
 repo in AI_SRC (default below). Every output carries the burned-in label
   "AI remix of a student painting / 学生作品的 AI 再创作".
-Writes site/assets/ai/<name>.jpg (full), <name>-640.{webp,jpg}, and the clip hood-cat-clip.mp4 + poster.
+Writes media-stage/ai/<name>.jpg (full), <name>-640.{webp,jpg}, and the clip hood-cat-clip.mp4 + poster.
 """
 import json, os, subprocess
 from pathlib import Path
@@ -12,7 +12,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
 AI_SRC = Path(os.environ.get("AI_SRC", "/workspace/fm-20261204-04-art-demo/raw/work/ai-v8"))
-OUT = ROOT / "site" / "assets" / "ai"
+OUT = ROOT / "media-stage" / "ai"
 LAB = json.loads((ROOT / "content" / "ai-lab.json").read_text(encoding="utf-8"))
 LABEL = "AI remix of a student painting / 学生作品的 AI 再创作"
 ORIG_LABEL = "Student painting · 学生原作 (not AI)"
@@ -45,7 +45,7 @@ def clip(spec):
     W, H, fps = 1280, 720, 24; hold, fade = 1.7, 0.5
     shots = []
     for s in spec["shots"]:
-        src = ROOT / s["src"] if s["src"].startswith("site/") else AI_SRC / s["src"]
+        src = ROOT / s["src"] if s["src"].startswith(("site/", "content/")) else AI_SRC / s["src"]
         im = Image.open(src).convert("RGB")
         shots.append((fit(im, W, H, tuple(spec["bg"])), ORIG_LABEL if s.get("original") else LABEL))
     out = OUT / spec["file"]

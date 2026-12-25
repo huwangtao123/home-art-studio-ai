@@ -1,0 +1,5 @@
+{
+  "SITE_URL": "https://itsastudio.org",
+  "NOINDEX": false,
+  "_note": "Production config. Build and check with --prod so nobody has to hand-edit site.config.json. Do not deploy a preview-config build to the production Worker."
+}

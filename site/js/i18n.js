@@ -1,5 +1,18 @@
 (function (w) {
   "use strict";
+  if (/MicroMessenger/i.test(navigator.userAgent || "")) {
+    document.documentElement.classList.add("is-wechat");
+  }
+  try {
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var glOk = false;
+    var c = document.createElement("canvas");
+    glOk = !!(c.getContext("webgl") || c.getContext("experimental-webgl"));
+    if (reduce || !glOk) document.documentElement.classList.add("no-webgl");
+  } catch (e) {
+    document.documentElement.classList.add("no-webgl");
+  }
+
 
   var KEY = "has-demo-lang";
   var AI = "AI remix of a student painting / 学生作品的 AI 再创作";
